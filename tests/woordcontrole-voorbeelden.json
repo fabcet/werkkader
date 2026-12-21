@@ -1,0 +1,178 @@
+{
+  "uitleg": "Voorbeelden van de woordcontrole: wat ze weigert en wat ze doorlaat. Alleen verzonnen woorden.",
+  "teksten": [
+    {
+      "naam": "los woord",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "zorro is thuis",
+      "treffer": true
+    },
+    {
+      "naam": "hoofdletters",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "ZoRRo is thuis",
+      "treffer": true
+    },
+    {
+      "naam": "punt erna",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "Dat is zorro.",
+      "treffer": true
+    },
+    {
+      "naam": "binnen een entity-id",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "person.zorro is thuis",
+      "treffer": false
+    },
+    {
+      "naam": "underscore ervoor",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "sensor.telefoon_zorro",
+      "treffer": false
+    },
+    {
+      "naam": "underscore erna",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "zorro_telefoon",
+      "treffer": false
+    },
+    {
+      "naam": "cijfer ervoor",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "2zorro",
+      "treffer": false
+    },
+    {
+      "naam": "accent ervoor",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "ézorro",
+      "treffer": false
+    },
+    {
+      "naam": "accent erna",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "zorroé",
+      "treffer": false
+    },
+    {
+      "naam": "deel van een langer woord",
+      "woorden": [
+        "zorro"
+      ],
+      "tekst": "zorros",
+      "treffer": false
+    },
+    {
+      "naam": "punt in het woord telt letterlijk",
+      "woorden": [
+        "z.rro"
+      ],
+      "tekst": "zxrro is thuis",
+      "treffer": false
+    },
+    {
+      "naam": "woord met punt",
+      "woorden": [
+        "z.rro"
+      ],
+      "tekst": "z.rro is thuis",
+      "treffer": true
+    },
+    {
+      "naam": "haakje in het woord",
+      "woorden": [
+        "zor(ro"
+      ],
+      "tekst": "zor(ro is thuis",
+      "treffer": true
+    },
+    {
+      "naam": "meerdere woorden",
+      "woorden": [
+        "van der zorro"
+      ],
+      "tekst": "bij van der zorro thuis",
+      "treffer": true
+    },
+    {
+      "naam": "spaties rond het woord in de lijst",
+      "woorden": [
+        "  zorro \t"
+      ],
+      "tekst": "zorro is thuis",
+      "treffer": true
+    },
+    {
+      "naam": "regel zonder letter telt niet",
+      "woorden": [
+        "123",
+        "zorro"
+      ],
+      "tekst": "kamer 123",
+      "treffer": false
+    },
+    {
+      "naam": "regel met stuurteken telt niet",
+      "woorden": [
+        "\u001b[B\u001b[A",
+        "zorro"
+      ],
+      "tekst": "toets \u001b[B\u001b[A",
+      "treffer": false
+    },
+    {
+      "naam": "tweede woord uit de lijst",
+      "woorden": [
+        "zorro",
+        "bernardo"
+      ],
+      "tekst": "bernardo is thuis",
+      "treffer": true
+    }
+  ],
+  "lijsten": [
+    {
+      "naam": "pijltjestoetsen, spaties, cijfers, leeg",
+      "regels": [
+        "\u001b[B\u001b[A\t",
+        "  Zorro ",
+        "123",
+        "van der berg",
+        ""
+      ],
+      "geldig": [
+        "Zorro",
+        "van der berg"
+      ]
+    },
+    {
+      "naam": "alleen ongeldige regels",
+      "regels": [
+        "",
+        "  ",
+        "42",
+        "\u001b[A"
+      ],
+      "geldig": []
+    }
+  ]
+}
