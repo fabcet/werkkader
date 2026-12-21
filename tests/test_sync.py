@@ -1,0 +1,140 @@
+"""Gedrag van scripts/sync.py, langs de opdrachtregel (de enige seam)."""
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+WERKKADER = pathlib.Path(__file__).resolve().parent.parent
+SYNC = WERKKADER / "scripts" / "sync.py"
+ALLE = (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8")
+
+
+def sync(repo, *opties):
+    return subprocess.run([sys.executable, str(SYNC), *opties, str(repo)],
+                          capture_output=True, text=True)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    return tmp_path
+
+
+def test_vult_een_leeg_blok_in_agents_md(repo):
+    (repo / "AGENTS.md").write_text(
+        "# Project\n\n<!-- werkkader:begin alle -->\n<!-- werkkader:end alle -->\n", encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "AGENTS.md").read_text(encoding="utf-8") == (
+        "# Project\n\n<!-- werkkader:begin alle -->\n" + ALLE + "<!-- werkkader:end alle -->\n")
+
+
+def test_maakt_agents_md_met_het_blok_alle_als_ze_ontbreekt(repo):
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "AGENTS.md").read_text(encoding="utf-8") == (
+        "<!-- werkkader:begin alle -->\n" + ALLE + "<!-- werkkader:end alle -->\n")
+
+
+def test_zet_de_verwijzing_bovenaan_claude_md_en_laat_de_rest_staan(repo):
+    (repo / "CLAUDE.md").write_text("# Project\n\nEigen regel.\n", encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n\n# Project\n\nEigen regel.\n"
+
+
+def test_maakt_claude_md_met_alleen_de_verwijzing_als_ze_ontbreekt(repo):
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n"
+
+
+def test_een_tweede_sync_verandert_niets(repo):
+    (repo / "CLAUDE.md").write_text("# Project\n", encoding="utf-8")
+    (repo / "AGENTS.md").write_text(
+        "<!-- werkkader:begin alle -->\noud\n<!-- werkkader:end alle -->\n\nEigen deel.\n", encoding="utf-8")
+    sync(repo)
+    claude = (repo / "CLAUDE.md").read_text(encoding="utf-8")
+    agents = (repo / "AGENTS.md").read_text(encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == claude == "@AGENTS.md\n\n# Project\n"
+    assert (repo / "AGENTS.md").read_text(encoding="utf-8") == agents
+    assert agents.endswith("<!-- werkkader:end alle -->\n\nEigen deel.\n")
+
+
+def test_check_meldt_een_afwijkend_blok_en_schrijft_niets(repo):
+    (repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
+    agents = "<!-- werkkader:begin alle -->\noud\n<!-- werkkader:end alle -->\n"
+    (repo / "AGENTS.md").write_text(agents, encoding="utf-8")
+
+    uit = sync(repo, "--check")
+
+    assert uit.returncode == 1
+    assert "alle" in uit.stdout + uit.stderr
+    assert (repo / "AGENTS.md").read_text(encoding="utf-8") == agents
+
+
+def test_check_is_stil_na_een_sync(repo):
+    (repo / "CLAUDE.md").write_text("# Project\n", encoding="utf-8")
+    sync(repo)
+
+    uit = sync(repo, "--check")
+
+    assert uit.returncode == 0, uit.stderr
+    assert uit.stdout + uit.stderr == ""
+
+
+def test_check_meldt_een_ontbrekende_verwijzing_en_schrijft_niets(repo):
+    sync(repo)
+    (repo / "CLAUDE.md").write_text("# Project\n", encoding="utf-8")
+
+    uit = sync(repo, "--check")
+
+    assert uit.returncode == 1
+    assert "@AGENTS.md" in uit.stderr
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "# Project\n"
+
+
+def test_check_schrijft_geen_bestanden_die_ontbreken(repo):
+    uit = sync(repo, "--check")
+
+    assert uit.returncode == 1
+    assert list(repo.iterdir()) == []
+
+
+def test_een_verwijzing_lager_in_claude_md_komt_bovenaan_en_staat_er_maar_een_keer(repo):
+    (repo / "CLAUDE.md").write_text("# Project\n\n@AGENTS.md\n\nEigen regel.\n", encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n\n# Project\n\nEigen regel.\n"
+
+
+def test_een_onbekend_blok_geeft_een_fout_en_schrijft_niets(repo):
+    agents = "<!-- werkkader:begin bestaat-niet -->\n<!-- werkkader:end bestaat-niet -->\n"
+    (repo / "AGENTS.md").write_text(agents, encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 1
+    assert "bestaat-niet" in uit.stderr
+    assert (repo / "AGENTS.md").read_text(encoding="utf-8") == agents
+    assert not (repo / "CLAUDE.md").exists()
+
+
+def test_een_map_die_niet_bestaat_geeft_een_fout(tmp_path):
+    uit = sync(tmp_path / "bestaat-niet")
+
+    assert uit.returncode == 2
+    assert "bestaat-niet" in uit.stderr
+    assert "Traceback" not in uit.stderr
