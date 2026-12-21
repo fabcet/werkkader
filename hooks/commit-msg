@@ -1,0 +1,7 @@
+#!/bin/sh
+# Commit-msg van het werkkader: dezelfde woordcontrole als pre-commit, op het commitbericht (zonder de regels
+# met # die git weglaat). Faalt gesloten.
+export LC_ALL=C.UTF-8
+hooks=$(cd "$(dirname "$0")" && pwd) || exit 1
+. "$hooks/woorden.sh" || exit 1
+grep -v '^#' "$1" | woordcontrole "commit-msg" || exit 1

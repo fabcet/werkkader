@@ -22,6 +22,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 - `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd".
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt.
+- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit).
 - `docs/adr/`: beslissingen over het werkkader zelf.
 
 ## Catalogus
@@ -49,6 +50,24 @@ Een repo kiest zijn blokken met de markers:
 <!-- werkkader:begin alle -->
 <!-- werkkader:end alle -->
 ```
+
+## Hooks bij elke commit
+
+`hooks/` draait rechtstreeks uit het werkkader, niet als kopie per repo. Een werkplek zet ze één keer voor elke repo:
+
+```sh
+git config --global core.hooksPath <werkkader>/hooks
+```
+
+- `pre-commit`: weigert geheimen (gitleaks) en verboden woorden in wat toegevoegd wordt, en waarschuwt als de blokken in `AGENTS.md` verouderd zijn. Die waarschuwing houdt de commit niet tegen.
+- `commit-msg`: weigert verboden woorden in het commitbericht.
+
+Een verboden woord wordt geweigerd als los woord, en toegelaten binnen een id (`person.<naam>`). Voorbeelden: `tests/woordcontrole-voorbeelden.json`. De uitvoer noemt het woord nooit.
+
+De lijsten staan buiten git, per werkplek, in `~/.config/werkkader/woorden` (of `$WERKKADER_WOORDEN`), één woord per regel:
+
+- `alle`: verplicht, geldt in elke repo. Ontbreekt de lijst, dan lukt geen commit.
+- `<repo>`: optioneel, geldt alleen in de repo met die naam (uit de url van `origin`). Zo weigert `werkkader` meer dan een ander project.
 
 ## Wijzigen
 
