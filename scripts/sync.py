@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --no-project --python 3.12 python
 """Vult de blokken tussen markers in AGENTS.md met de tekst uit afspraken/.
 
 Gebruik: sync.py <repo>          schrijft de blokken en zet @AGENTS.md bovenaan CLAUDE.md
@@ -13,11 +13,11 @@ import sys
 
 BRON = pathlib.Path(__file__).resolve().parent.parent / "afspraken"
 PATROON = re.compile(
-    r"(<!-- werkkader:begin (?P<naam>[\w-]+) -->\n)(?P<inhoud>.*?)(<!-- werkkader:end (?P=naam) -->)",
+    r"(?P<begin><!-- werkkader:begin (?P<naam>[\w-]+) -->\n)(?P<inhoud>.*?)(?P<eind><!-- werkkader:end (?P=naam) -->)",
     re.S,
 )
-VERWIJZING = "@AGENTS.md\n"
 LEEG = "<!-- werkkader:begin alle -->\n<!-- werkkader:end alle -->\n"
+VERWIJZING = "@AGENTS.md"
 
 
 class OnbekendBlok(Exception):
@@ -28,26 +28,32 @@ def lees(pad, anders):
     return pad.read_text(encoding="utf-8") if pad.exists() else anders
 
 
-def nieuwe_agents(tekst, verschil):
+def nieuwe_agents(tekst):
+    """(nieuwe tekst, verschillen)."""
+    verschillen = []
+
     def vervang(m):
         bron = BRON / f"{m['naam']}.md"
         if not bron.exists():
             raise OnbekendBlok(m["naam"])
         nieuw = bron.read_text(encoding="utf-8")
         if nieuw != m["inhoud"]:
-            verschil.append(f"blok '{m['naam']}' in AGENTS.md")
-        return m.group(1) + nieuw + m.group(4)
+            verschillen.append(f"blok '{m['naam']}' in AGENTS.md")
+        return m["begin"] + nieuw + m["eind"]
 
-    return PATROON.sub(vervang, tekst)
+    return PATROON.sub(vervang, tekst), verschillen
 
 
-def nieuwe_claude(tekst, verschil):
-    if tekst.startswith(VERWIJZING):
-        return tekst
-    verschil.append("@AGENTS.md bovenaan CLAUDE.md")
-    # Een verwijzing lager in het bestand gaat weg, met de lege regel erna: ze komt bovenaan.
-    rest = re.sub(r"^@AGENTS\.md\n\n?", "", tekst, flags=re.M)
-    return VERWIJZING + ("\n" + rest if rest else "")
+def nieuwe_claude(tekst):
+    """(nieuwe tekst, verschillen). Alleen de eerste regel telt; de rest blijft ongemoeid."""
+    if tekst.splitlines()[:1] == [VERWIJZING]:
+        return tekst, []
+    return VERWIJZING + "\n" + ("\n" + tekst if tekst else ""), ["@AGENTS.md bovenaan CLAUDE.md"]
+
+
+def schrijf(pad, oud, nieuw):
+    if nieuw != oud or not pad.exists():
+        pad.write_text(nieuw, encoding="utf-8")
 
 
 def main(argv):
@@ -58,26 +64,24 @@ def main(argv):
         print(f"werkkader: {repo} is geen map.", file=sys.stderr)
         return 2
     agents, claude = repo / "AGENTS.md", repo / "CLAUDE.md"
-    verschil = []
-    if not agents.exists():
-        verschil.append("AGENTS.md ontbreekt")
     oud_agents = lees(agents, LEEG)
     oud_claude = lees(claude, "")
     try:
-        nieuw_agents = nieuwe_agents(oud_agents, verschil)
+        nieuw_agents, verschillen = nieuwe_agents(oud_agents)
     except OnbekendBlok as fout:
         print(f"werkkader: onbekend blok '{fout}' in {agents}: geen afspraken/{fout}.md.", file=sys.stderr)
         return 1
-    nieuw_claude = nieuwe_claude(oud_claude, verschil)
+    nieuw_claude, verschillen_claude = nieuwe_claude(oud_claude)
+    verschillen += verschillen_claude
+    if not agents.exists():
+        verschillen.insert(0, "AGENTS.md ontbreekt")
 
     if check:
-        for v in verschil:
+        for v in verschillen:
             print(f"werkkader: {v} in {repo} wijkt af van werkkader. Draai sync.py.", file=sys.stderr)
-        return 1 if verschil else 0
-    if nieuw_agents != oud_agents or not agents.exists():
-        agents.write_text(nieuw_agents, encoding="utf-8")
-    if nieuw_claude != oud_claude or not claude.exists():
-        claude.write_text(nieuw_claude, encoding="utf-8")
+        return 1 if verschillen else 0
+    schrijf(agents, oud_agents, nieuw_agents)
+    schrijf(claude, oud_claude, nieuw_claude)
     return 0
 
 

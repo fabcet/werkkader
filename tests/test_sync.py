@@ -111,13 +111,32 @@ def test_check_schrijft_geen_bestanden_die_ontbreken(repo):
     assert list(repo.iterdir()) == []
 
 
-def test_een_verwijzing_lager_in_claude_md_komt_bovenaan_en_staat_er_maar_een_keer(repo):
-    (repo / "CLAUDE.md").write_text("# Project\n\n@AGENTS.md\n\nEigen regel.\n", encoding="utf-8")
+def test_een_verwijzing_lager_in_claude_md_blijft_staan_en_de_rest_is_ongemoeid(repo):
+    eigen = "# Project\n\n```\n@AGENTS.md\n```\n"
+    (repo / "CLAUDE.md").write_text(eigen, encoding="utf-8")
 
     uit = sync(repo)
 
     assert uit.returncode == 0, uit.stderr
-    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n\n# Project\n\nEigen regel.\n"
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md\n\n" + eigen
+
+
+def test_een_verwijzing_zonder_regeleinde_telt_als_eerste_regel(repo):
+    (repo / "CLAUDE.md").write_text("@AGENTS.md", encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "CLAUDE.md").read_text(encoding="utf-8") == "@AGENTS.md"
+
+
+def test_een_verwijzing_met_crlf_telt_als_eerste_regel(repo):
+    (repo / "CLAUDE.md").write_bytes(b"@AGENTS.md\r\n\r\n# Project\r\n")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert (repo / "CLAUDE.md").read_bytes() == b"@AGENTS.md\r\n\r\n# Project\r\n"
 
 
 def test_een_onbekend_blok_geeft_een_fout_en_schrijft_niets(repo):

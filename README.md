@@ -26,7 +26,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 
 ## Catalogus
 
-Deze repo is een catalogus van plugins (`.claude-plugin/marketplace.json`) met twee plugins: `werkkader` zelf, en `mattpocock-skills` vastgezet op één commit. Een nieuwe versie van de basis is een voorstel.
+Deze repo is een catalogus van plugins (`.claude-plugin/marketplace.json`) met de plugin `werkkader` zelf en de basis `mattpocock-skills`, vastgezet op één commit. Een nieuwe versie van de basis is een voorstel.
 
 ```sh
 claude plugin marketplace add fabcet/werkkader
@@ -39,7 +39,7 @@ claude plugin install mattpocock-skills@werkkader
 `scripts/sync.py` schrijft de afspraken als blokken in de `AGENTS.md` van een repo, en zet `@AGENTS.md` bovenaan de `CLAUDE.md`. Zie `docs/adr/0001-blokken-in-agents-md.md`.
 
 ```sh
-uv run --no-project --python 3.12 python scripts/sync.py <repo>          # schrijft de blokken
+uv run --no-project --python 3.12 python scripts/sync.py <repo>          # schrijft de blokken, zet @AGENTS.md bovenaan CLAUDE.md
 uv run --no-project --python 3.12 python scripts/sync.py --check <repo>  # meldt een verschil, schrijft niets
 ```
 
