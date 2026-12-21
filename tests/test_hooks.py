@@ -68,7 +68,7 @@ def test_in_werkkader_telt_ook_de_lijst_van_werkkader(tmp_path, woorden, origin)
 
 def test_in_een_andere_repo_telt_de_lijst_van_werkkader_niet(tmp_path, woorden):
     (woorden / "werkkader").write_text("bernardo\n", encoding="utf-8")
-    repo, env = maak_repo(tmp_path, woorden, "https://github.com/iemand/huis.git")
+    repo, env = maak_repo(tmp_path, woorden, "https://github.com/iemand/project-b.git")
 
     uit = commit(repo, env, "bernardo schreef dit\n")
 
@@ -97,7 +97,7 @@ def test_in_werkkader_telt_de_lijst_van_werkkader_ook_in_het_commitbericht(tmp_p
     (woorden / "werkkader").write_text("bernardo\n", encoding="utf-8")
     repo, env = maak_repo(tmp_path, woorden, "https://github.com/iemand/werkkader.git")
 
-    uit = commit(repo, env, "niets bijzonders\n", bericht="Zie bernardo-huis issue 5")
+    uit = commit(repo, env, "niets bijzonders\n", bericht="Zie bernardo-project issue 5")
 
     assert uit.returncode != 0 and "verboden woord" in uit.stderr
 

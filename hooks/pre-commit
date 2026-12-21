@@ -7,7 +7,7 @@ hooks=$(cd "$(dirname "$0")" && pwd) || exit 1
 . "$hooks/woorden.sh" || exit 1
 ${GITLEAKS:-gitleaks} git --pre-commit --staged --redact --no-banner --log-level warn || exit 1
 git diff --cached -U0 --no-color | grep '^+' | grep -v '^+++' | woordcontrole "pre-commit" || exit 1
-# Blokken in AGENTS.md gelijk aan het werkkader? Een verschil waarschuwt, blokkeert niet (besluit 34).
+# Blokken in AGENTS.md gelijk aan het werkkader? Een verschil waarschuwt, blokkeert niet (docs/adr/0001-blokken-in-agents-md.md).
 top=$(git rev-parse --show-toplevel) || exit 1
 if [ -f "$top/AGENTS.md" ]; then
   "$uv" run --no-project --python 3.12 python "$werkkader/scripts/sync.py" --check "$top" >&2 \

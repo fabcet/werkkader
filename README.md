@@ -22,6 +22,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 - `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd".
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt.
+- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit).
 - `docs/adr/`: beslissingen over het werkkader zelf.
 
 ## Catalogus

@@ -1,4 +1,6 @@
-# Gedeeld door pre-commit en commit-msg. De lijsten staan buiten git, per werkplek, in $WERKKADER_WOORDEN
+# Gedeeld door pre-commit en commit-msg, met `. "$hooks/woorden.sh"`: de aanroeper zet eerst $hooks (de map
+# van de hooks). Zet werkkader, uv en woorden, en de functie woordcontrole.
+# De lijsten staan buiten git, per werkplek, in $WERKKADER_WOORDEN
 # (standaard ~/.config/werkkader/woorden):
 #   alle      verplicht: geldt in elke repo.
 #   <repo>    optioneel: geldt alleen in de repo met die naam (de naam uit de url van origin, zonder .git).
