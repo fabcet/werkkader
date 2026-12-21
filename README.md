@@ -1,1 +1,55 @@
 # werkkader
+
+De gedeelde laag onder elk project: afspraken, best practices, skills en scripts. Een tweede brein dat leert van elk project en zichzelf verbetert.
+
+## Principes
+
+1. **Niet van nul.** Elk project start met het werkkader als methode.
+2. **Elk project leert iets.** Wat een project nieuw leert, gaat terug naar het werkkader: een skill, een principe, een valkuil.
+3. **Community als basis, eigen laag erbovenop.** De basis zijn de skills van Matt Pocock, vastgezet op één versie. De eigen laag vult aan of overschrijft bewust, telkens met een reden.
+4. **Overal hetzelfde gedrag.** Dezelfde regels, dezelfde skills en dezelfde stijl, op elke werkplek.
+5. **Eén keer aanpassen.** Een regel of skill staat op één plek. Elk project neemt ze over, zonder kopiëren.
+6. **Veilig voor klanten.** Een project dat online staat krijgt strengere regels, en die vallen niet ongemerkt weg.
+7. **Bouwen op wat bestaat.** Het formaat van een plugin en de skills van de community, niets zelf uitvinden wat al bestaat.
+8. **Pas waterdicht als het getest is.** Een besluit is een aanname tot een test het bevestigt.
+9. **Vertrouwen wordt verdiend.** Wie bouwt, keurt zijn eigen werk niet.
+
+Geen namen en geen geheimen in deze repo: ze is openbaar.
+
+## Mappen
+
+- `afspraken/`: harde regels, als blok in de `AGENTS.md` van elke repo. Altijd geladen, dus kort. `alle.md` voor elk project, `gehost.md` voor elk project dat online staat.
+- `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd".
+- `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
+- `scripts/`: wat de afspraken technisch afdwingt.
+- `docs/adr/`: beslissingen over het werkkader zelf.
+
+## Catalogus
+
+Deze repo is een catalogus van plugins (`.claude-plugin/marketplace.json`) met de plugin `werkkader` zelf en de basis `mattpocock-skills`, vastgezet op één commit. Een nieuwe versie van de basis is een voorstel.
+
+```sh
+claude plugin marketplace add fabcet/werkkader
+claude plugin install werkkader@werkkader
+claude plugin install mattpocock-skills@werkkader
+```
+
+## Blokken in een repo
+
+`scripts/sync.py` schrijft de afspraken als blokken in de `AGENTS.md` van een repo, en zet `@AGENTS.md` bovenaan de `CLAUDE.md`. Zie `docs/adr/0001-blokken-in-agents-md.md`.
+
+```sh
+uv run --no-project --python 3.12 python scripts/sync.py <repo>          # schrijft de blokken, zet @AGENTS.md bovenaan CLAUDE.md
+uv run --no-project --python 3.12 python scripts/sync.py --check <repo>  # meldt een verschil, schrijft niets
+```
+
+Een repo kiest zijn blokken met de markers:
+
+```
+<!-- werkkader:begin alle -->
+<!-- werkkader:end alle -->
+```
+
+## Wijzigen
+
+Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>`), nooit rechtstreeks op `main`. Alleen de eigenaar aanvaardt en merget.

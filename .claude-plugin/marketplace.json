@@ -1,0 +1,16 @@
+{
+  "name": "werkkader",
+  "owner": { "name": "fabcet" },
+  "plugins": [
+    {
+      "name": "werkkader",
+      "source": "./",
+      "description": "Gedeelde afspraken, best practices, skills en scripts voor elk project"
+    },
+    {
+      "name": "mattpocock-skills",
+      "source": { "source": "github", "repo": "mattpocock/skills", "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0" },
+      "description": "De basis: skills van Matt Pocock, vastgezet op v1.3.2 (2026-10-29)"
+    }
+  ]
+}
