@@ -66,7 +66,7 @@ git config --global core.hooksPath <werkkader>/hooks
 
 - `pre-commit`: weigert geheimen (gitleaks) en verboden woorden in wat toegevoegd wordt, en waarschuwt als de blokken in `AGENTS.md` verouderd zijn. Die waarschuwing houdt de commit niet tegen.
 - `commit-msg`: weigert verboden woorden in het commitbericht.
-- `pre-push`: weigert een push naar `main`. Een repo waar dat wel mag, zet `git config werkkader.pushNaarMain true`.
+- `pre-push`: weigert een push naar `main`. In een privé-repo mag die wel: zet daar `git config werkkader.pushNaarMain true`.
 
 Een verboden woord wordt geweigerd als los woord, en toegelaten binnen een id (`person.<naam>`). Voorbeelden: `tests/woordcontrole-voorbeelden.json`. De uitvoer noemt het woord nooit.
 
