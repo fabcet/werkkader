@@ -116,9 +116,9 @@ def test_elke_alinea_en_elke_cel_staat_op_de_pagina(lezer):
 
 def test_alle_platen_staan_op_de_pagina(lezer):
     platen = sorted(p.stem for p in (WERKKADER / "docs" / "platen").glob("*.svg"))
-    assert len(platen) == 5
+    assert len(platen) == 6
     assert sorted(lezer.waarden("data-plaat")) == platen
-    assert len([t for t, _ in lezer.tags if t == "svg"]) == 5
+    assert len([t for t, _ in lezer.tags if t == "svg"]) == 6
 
 
 def test_geen_script_en_niets_van_buiten(pagina, lezer):

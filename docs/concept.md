@@ -69,8 +69,22 @@ Zo wordt een les uit een project een best practice in de eigen laag. De basis do
 | Afstemming tussen sessies | Issues en blokkeringen op GitHub, plus de handoff (106) | Agents stemmen slecht af met elkaar; de stand staat daarom buiten de agents |
 | Wanneer parallel | Alleen als tickets geen bestanden delen (55) | Een conflict komt dan niet pas bij het mergen boven |
 | Agents per soort werk aan één muur | Na elkaar, elk een eigen ticket; mortel eerst; keuren mag tegelijk, de verifier als laatste (105 tot 111) | De eigenaar observeert en tekent de release |
-| Meerdere agents in één taak | Alleen voor zoeken en nakijken (56) | Kost veel meer tokens en geeft voor code meestal hetzelfde |
+| Een groot ticket | In stukken na elkaar, elk met een verse bouwer en een andere keurder (131) | Elke bouwer begint fris, en een fout komt vroeg boven |
+| Meerdere agents in één taak | Alleen voor zoeken en nakijken (56), behalve bij een groot ticket | Kost veel meer tokens en geeft voor code meestal hetzelfde |
 | Agents zonder toezicht | In een wegwerpcontainer | Een fout blijft in de container |
+
+### Een groot ticket in stukken
+
+Een agent heeft een geheugen dat vol raakt. Hoe voller, hoe makkelijker hij iets vergeet. Een groot ticket gaat daarom in stukken: voor elk stuk een nieuwe agent die bouwt, en een andere die het nakijkt voor het volgende stuk begint.
+
+![Schema: een klein ticket gaat naar één bouwer en één keurder. Een groot ticket gaat in stukken: de eigenaar keurt de verdeling goed, elk stuk wordt gebouwd en door een andere agent gekeurd, daarna wordt het geheel gekeurd en merget de eigenaar. Onderaan hetzelfde met een badkamer.](platen/in-stukken.svg)
+
+- **Wat de eigenaar doet:** ja zeggen tegen de verdeling, en op het einde mergen. Daartussen komt er alleen een vraag als de opdracht zelf verandert, bij iets wat niet terug te draaien is, of na drie afkeuringen van een stuk.
+- **Een klein ticket** blijft bij één bouwer en één keurder. Elke extra agent leest eerst alle regels opnieuw, en dat loont niet voor klein werk.
+- **Raakt een agent vol**, dan schrijft hij in het logboek wat af is en wat rest, en gaat een verse agent verder (132).
+- **Verandert er na de laatste keuring nog iets aan het werk**, of raakt een ander voorstel dezelfde bestanden, dan wordt het geheel opnieuw gekeurd. Anders draaien alleen de tests opnieuw (133).
+
+Stand op 2026-12-22: de werkwijze is beslist en één keer getest, op een klein ticket. De skill `in-stukken` en de meting van het geheugen moeten nog gebouwd worden.
 
 ## Verifiëren en groeiend vertrouwen
 
@@ -161,4 +175,5 @@ Verder nog te bewijzen:
 
 - **De verhuis van een werkplek** van een eigen server naar een VPS of de cloud, binnen een uur, met een GitHub-token en een netwerk per werf.
 - **De kanarie en de rijptijd** (115, 116): er is nog geen tweede project.
+- **Een groot ticket in stukken** (131): of het beter of goedkoper is dan één sessie, en hoe het loopt na een afkeuring.
 - **De leerlus zelf** (71). Drie signalen: minder correcties per sessie, een nieuw project klaar binnen één sessie, en lessen die een tweede project bevestigt. Daalt het aantal correcties niet na 3 maanden, dan herbekijken we het concept.

@@ -42,6 +42,15 @@ _Avoid_: quarantaine, cooldown
 **Merkteken**: De regel `> *Door Claude, in een sessie.*` onder elk issue en elke comment van een agent. Nodig omdat een agent met het account van de eigenaar schrijft. Vervangt de Engelse regel van de skill `triage` (besluit 128).
 _Avoid_: handtekening (dat is die van een getekende uitgave)
 
+**Stuk**: Een deel van een groot ticket dat apart te bouwen en te keuren is, met een eigen "Klaar als". Op GitHub een sub-issue (besluit 131).
+_Avoid_: muur (een afgewerkt deel van het product; één muur kan uit meerdere stukken bestaan)
+
+**Hoofdsessie**: De sessie die de stukken van een groot ticket laat bouwen en keuren, en zelf niet bouwt (besluit 131).
+_Avoid_: de sessie waarin de eigenaar praat en de verdeling goedkeurt
+
+**Logboek**: Het verslag van één groot ticket, met per stuk de commits, het oordeel en de keuzes, waaruit een verse sessie verder kan (besluiten 131 en 132).
+_Avoid_: handoff (de stand van het hele project, kort)
+
 ## De metafoor van de metser
 
 **Metser**: Wie met gereedschap en vakmanschap op een werf een product bouwt. Een rol, geen persoon. De metser kiest het bestek en tekent de oplevering. Een agent is nooit de metser, ook niet als hij zelf een muur zet. Wie een product alleen gebruikt, zoals een dokter met een praktijk-app, is klant en geen metser. Bouwt een klant er op zijn eigen werf iets mee, dan is hij daar de metser. Persoonsgegevens ziet de metser alleen op schriftelijke vraag van de klant, via een beheerfunctie in het gebouw, nooit met zijn bouwgereedschap.
