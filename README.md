@@ -138,4 +138,4 @@ Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit da
 
 Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>`, `voorstel/maandronde/<jaar>-<maand>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Een aparte sessie met verse context keurt het met de skill `verifieren` en zet haar oordeel op de PR. Daarna aanvaardt en merget alleen de eigenaar.
 
-Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Iedereen mag een issue openen; een agent voert alleen uit wat van de eigenaar komt (`AGENTS.md`).
+Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Een agent voert alleen uit wat van de eigenaar komt, ook als het repo opnieuw openbaar wordt en iedereen een issue kan openen (`AGENTS.md`).
