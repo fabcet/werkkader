@@ -156,6 +156,7 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Wat niet terug te draaien is
 
 - **130.** De regel over wat niet terug te draaien is, wordt afgedwongen door een hook in de plugin `werkkader`, voor elk project. Hij faalt gesloten. Wat maar in één project geldt, zoals welke push mag, staat in een eigen hook van dat project. Reden: tot nu steunde de regel buiten het huis alleen op tekst. (2026-12-22)
+- **141.** Voor het slot op `production` in de hook van de plugin is een vaste lijst de lat: precies de opdrachten in de slot-tests van `tests/test_eenrichting.py`. Reden: een hook die tekst leest, vangt nooit elke schrijfwijze, dus met "weigert elke weg" eindigt geen keuring. Een vondst buiten de lijst komt in een ticket en houdt de goedkeuring niet tegen; iets doorlaten wat vroeger geweigerd werd, wel. `hooks/pre-push` ziet de push zelf. (2026-12-22)
 
 ## Een groot ticket in stukken
 

@@ -794,6 +794,23 @@ def test_slot_na_de_tweede_keuring_laat_door(opdracht):
     assert bash(opdracht) == "laat-door"
 
 
+# Gevonden bij de derde keuring van het slot: aanhalingstekens met een \ ervoor, binnen bash -c "...".
+
+
+@pytest.mark.parametrize("opdracht", [
+    "bash -c \"git -C \\\"/werk/een project\\\" push origin production\"",
+    "bash -c \"git -c user.name=\\\"een naam\\\" --no-pager push origin production\"",
+    "bash -c \"git -C \\\"/werk/een project\\\" push --no-verify origin tak\"",
+    "bash -c \"git -C \\\"\\$(git rev-parse --show-toplevel)\\\" push origin production\"",
+])
+def test_slot_na_de_derde_keuring_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+def test_slot_na_de_derde_keuring_laat_door():
+    assert bash("bash -c \"git -C \\\"/werk/een project\\\" push origin tak\"") == "laat-door"
+
+
 @pytest.mark.parametrize("tool, invoer, verwacht", [
     ("mcp__github__actions_list", {"method": "list_workflow_runs", "workflow_runs_filter": {"branch": "production"}}, "laat-door"),
     ("mcp__github__repository_ruleset_read", {"branch": "production"}, "laat-door"),

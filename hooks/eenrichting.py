@@ -56,7 +56,7 @@ WEIGER_BASH: tuple[tuple[str, str], ...] = (
 SLOT = "het slot op production, want alleen de eigenaar zet daar iets op"
 # Eén waarde achter een optie, met of zonder aanhalingstekens, of $(...) met spaties erin (git -C $(git rev-parse
 # --show-toplevel) push). De vormen overlappen niet: anders wordt zoeken traag.
-WAARDE = (r"""(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|\$\((?:[^()\n]|\([^()\n]*\))*\)|\$(?!\()|\\[^\n]|[^\s'"`;&|$\\])+""")
+WAARDE = (r"""(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|\$\((?:[^()\n]|\([^()\n]*\))*\)|\$(?!\()|\\(?:[^\n'"]|(?=['"]))|[^\s'"`;&|$\\])+""")
 MET_WAARDE = r"(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env))\s"
 GIT = rf"""\bgit(?P<opties>(?:\s+(?:{MET_WAARDE}+{WAARDE}|(?!{MET_WAARDE})-{WAARDE}))*)"""
 GIT_PUSH = re.compile(GIT + r"""\s+push(?=[\s'"`)]|$)(?P<args>(?:[^|;&\n]|(?<=>)&|&(?=>))*)""", re.IGNORECASE)

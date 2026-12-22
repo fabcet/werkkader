@@ -103,7 +103,7 @@ In een project dat online staat, is `production` de tak van de echte site. Allee
 - `hooks/pre-push` ziet waar een push echt heen gaat, ook als de opdracht de tak niet noemt. Hij werkt alleen als `core.hooksPath` gezet is.
 - De hook van de plugin leest de opdracht en de aanroep van een koppeling: een push naar `production`, een merge, een bestand dat rechtstreeks op `production` komt, een push met `--no-verify`, een andere `core.hooksPath` voor die ene push, en `git config` dat `core.hooksPath` wist, leegmaakt of op een map in het project zelf zet. Ook een workflow starten op `production`, of de tak bijwerken met `merge-upstream`, weigert hij.
 
-Voor de hook van de plugin is een vaste lijst de lat: precies de opdrachten in de slot-tests van `tests/test_eenrichting.py` (beslissing van de eigenaar, 2026-12-22). Een hook die tekst leest, vangt nooit elke schrijfwijze. Een vondst buiten die lijst komt in een ticket en houdt een goedkeuring niet tegen: `hooks/pre-push` ziet de push zelf nog.
+Voor de hook van de plugin is een vaste lijst de lat: precies de opdrachten in de slot-tests van `tests/test_eenrichting.py` (besluit 141). Een hook die tekst leest, vangt nooit elke schrijfwijze. Een vondst buiten die lijst komt in een ticket en houdt een goedkeuring niet tegen: `hooks/pre-push` ziet de push zelf nog.
 
 Wat wel mag: een PR naar `production` maken, en de tak een eerste keer maken op GitHub (`gh api repos/<eigenaar>/<repo>/git/refs`). GitHub weigert dat als de tak al bestaat, dus het verzet nooit iets.
 
