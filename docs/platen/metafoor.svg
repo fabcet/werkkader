@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="965" viewBox="0 0 900 965" role="img" aria-label="Plaat van de metafoor met het verzonnen voorbeeld Spaak. Bovenaan de werf waar de eigenaar Spaak bouwt: metser, vakmanschap, bestek, brandstof, bouwgereedschap, grondstof, mortel, werfdossier, drie muren en het gebouw Spaak. Onderaan de werf van een fietsenmaker, een tenant in Spaak, die Spaak gebruikt als klantgereedschap: voor een werkbon alleen de werkbon-agent. Naast de metser een vakman: een mens van buiten, niet nodig als je alleen werkt. Onderaan een strook over samenwerken op één werf: bestek door de metser, dan mortel eerst, muur zetten na elkaar, keuren tegelijk door agents, de verifier als laatste, en tekenen van de release door de metser. Agents geven door via ticket en handoff, niet rechtstreeks.">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <defs>
+    <marker id="pijlm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <g font-family="system-ui,sans-serif" fill="#222">
+    <text x="20" y="28" font-weight="bold" font-size="15">Rol 1: de eigenaar bouwt Spaak (de dienst)</text>
+    <rect x="10" y="40" width="880" height="430" rx="12" fill="none" stroke="#b00020" stroke-width="2" stroke-dasharray="8 5"/>
+    <text x="24" y="60" font-size="12" font-weight="bold" fill="#b00020">Werf Spaak</text>
+    <text x="876" y="60" text-anchor="end" font-size="11" fill="#b00020">grens: geen context naar een andere werf (het huis, een ander product), niets privé</text>
+
+    <rect x="30" y="75" width="200" height="36" rx="8" fill="#f3e8fd" stroke="#7e3af2"/>
+    <text x="130" y="98" text-anchor="middle" font-weight="bold" font-size="14">Metser: de eigenaar</text>
+    <rect x="30" y="117" width="200" height="37" rx="8" fill="#fff" stroke="#7e3af2" stroke-dasharray="4 3"/>
+    <text x="130" y="132" text-anchor="middle" font-weight="bold" font-size="12">Vakman: mens van buiten</text>
+    <text x="130" y="147" text-anchor="middle" font-size="11">niet nodig als je alleen werkt</text>
+    <rect x="30" y="160" width="200" height="70" rx="8" fill="#f3e8fd" stroke="#7e3af2" stroke-dasharray="4 3"/>
+    <text x="130" y="185" text-anchor="middle" font-weight="bold" font-size="13">Vakmanschap</text>
+    <text x="130" y="203" text-anchor="middle" font-size="11">werkkader: afspraken, best</text>
+    <text x="130" y="218" text-anchor="middle" font-size="11">practices, skills, agents</text>
+
+    <rect x="260" y="75" width="200" height="70" rx="8" fill="#fff4ce" stroke="#9a6700"/>
+    <text x="360" y="97" text-anchor="middle" font-weight="bold" font-size="13">Bestek (de context)</text>
+    <text x="360" y="115" text-anchor="middle" font-size="11">ticket met "Klaar als":</text>
+    <text x="360" y="130" text-anchor="middle" font-size="11">elke herstelling op een bon</text>
+    <rect x="260" y="160" width="200" height="70" rx="8" fill="#f5f5f5" stroke="#555"/>
+    <text x="360" y="185" text-anchor="middle" font-weight="bold" font-size="13">Brandstof</text>
+    <text x="360" y="203" text-anchor="middle" font-size="11">het model,</text>
+    <text x="360" y="218" text-anchor="middle" font-size="11">betaald in tokens</text>
+
+    <line x1="230" y1="93" x2="258" y2="93" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <text x="474" y="102" text-anchor="middle" font-size="10" fill="#555">kiest</text>
+    <line x1="460" y1="110" x2="488" y2="110" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <line x1="460" y1="195" x2="488" y2="195" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+
+    <rect x="490" y="75" width="390" height="155" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="685" y="97" text-anchor="middle" font-weight="bold" font-size="14">Bouwgereedschap</text>
+    <rect x="505" y="110" width="115" height="45" rx="6" fill="#fff" stroke="#1a56db"/>
+    <text x="562" y="137" text-anchor="middle" font-size="12">bouw-agent</text>
+    <rect x="630" y="110" width="115" height="45" rx="6" fill="#fff" stroke="#1a56db"/>
+    <text x="687" y="137" text-anchor="middle" font-size="12">scripts</text>
+    <rect x="755" y="110" width="110" height="45" rx="6" fill="#fff" stroke="#1a56db"/>
+    <text x="810" y="137" text-anchor="middle" font-size="12">verifier</text>
+    <circle cx="512" cy="186" r="6" fill="#b00020"/>
+    <text x="524" y="190" font-size="11">verifier: krijgt het bestek, niet de werfgeschiedenis</text>
+    <text x="505" y="215" font-size="11" fill="#555">per werf ook: werkplek en AI-gateway</text>
+
+    <line x1="560" y1="230" x2="560" y2="258" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <text x="570" y="250" font-size="11" fill="#555">verwerkt</text>
+
+    <rect x="30" y="260" width="270" height="75" rx="8" fill="#f5f5f5" stroke="#555"/>
+    <text x="165" y="283" text-anchor="middle" font-weight="bold" font-size="13">Grondstof (de bakstenen)</text>
+    <text x="165" y="302" text-anchor="middle" font-size="11">aangeleverd: voorraad van onderdelen,</text>
+    <text x="165" y="318" text-anchor="middle" font-size="11">agenda, sms-dienst</text>
+    <rect x="320" y="260" width="270" height="75" rx="8" fill="#f5f5f5" stroke="#555" stroke-dasharray="4 3"/>
+    <text x="455" y="283" text-anchor="middle" font-weight="bold" font-size="13">Mortel</text>
+    <text x="455" y="302" text-anchor="middle" font-size="11">zelf gemaakt: lijmcode tussen de agents,</text>
+    <text x="455" y="318" text-anchor="middle" font-size="11">wachtrij, status van een herstelling</text>
+    <rect x="610" y="260" width="270" height="75" rx="8" fill="#fff4ce" stroke="#9a6700" stroke-dasharray="4 3"/>
+    <text x="745" y="283" text-anchor="middle" font-weight="bold" font-size="13">Werfdossier</text>
+    <text x="745" y="302" text-anchor="middle" font-size="11">ADR's, woordenlijst, scope van Spaak:</text>
+    <text x="745" y="318" text-anchor="middle" font-size="11">blijft op deze werf</text>
+    <text x="30" y="462" font-size="11" fill="#555">Grondstof en mortel blijven in het product. Bouwgereedschap, bestek, werfdossier en vakmanschap niet.</text>
+
+    <line x1="165" y1="335" x2="165" y2="363" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <line x1="455" y1="335" x2="455" y2="363" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+
+    <rect x="30" y="365" width="170" height="80" rx="8" fill="#fff" stroke="#176f2c"/>
+    <text x="115" y="392" text-anchor="middle" font-weight="bold" font-size="13">Muur</text>
+    <text x="115" y="410" text-anchor="middle" font-size="11">module werkbonnen</text>
+    <text x="115" y="426" text-anchor="middle" font-size="11">(werkbon-agent)</text>
+    <rect x="215" y="365" width="170" height="80" rx="8" fill="#fff" stroke="#176f2c"/>
+    <text x="300" y="392" text-anchor="middle" font-weight="bold" font-size="13">Muur</text>
+    <text x="300" y="410" text-anchor="middle" font-size="11">module voorraad</text>
+    <text x="300" y="426" text-anchor="middle" font-size="11">(voorraad-agent)</text>
+    <rect x="400" y="365" width="170" height="80" rx="8" fill="#fff" stroke="#176f2c"/>
+    <text x="485" y="392" text-anchor="middle" font-weight="bold" font-size="13">Muur</text>
+    <text x="485" y="410" text-anchor="middle" font-size="11">module ophalen</text>
+    <text x="485" y="426" text-anchor="middle" font-size="11">(ophaal-agent)</text>
+    <line x1="570" y1="405" x2="618" y2="405" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <rect x="620" y="365" width="260" height="80" rx="8" fill="#e6f4ea" stroke="#176f2c" stroke-width="2"/>
+    <text x="750" y="395" text-anchor="middle" font-weight="bold" font-size="15">Gebouw: Spaak</text>
+    <text x="750" y="415" text-anchor="middle" font-size="11">het afgewerkte product van de werf</text>
+
+    <path d="M750,445 V545 H665 V603" fill="none" stroke="#176f2c" stroke-width="2" marker-end="url(#pijlm)"/>
+    <text x="738" y="500" text-anchor="end" font-size="11" fill="#176f2c">verkocht: voor de eigenaar het gebouw,</text>
+    <text x="738" y="516" text-anchor="end" font-size="11" fill="#176f2c">voor de fietsenmaker gereedschap (de rubberen hamer).</text>
+    <text x="738" y="532" text-anchor="end" font-size="11" fill="#176f2c">Het product verlaat de werf, de context niet.</text>
+
+    <text x="20" y="560" font-weight="bold" font-size="15">Rol 2: een fietsenmaker gebruikt Spaak</text>
+    <rect x="10" y="572" width="880" height="185" rx="12" fill="none" stroke="#9a6700" stroke-width="2" stroke-dasharray="8 5"/>
+    <text x="24" y="592" font-size="12" font-weight="bold" fill="#9a6700">Werf van de fietsenmaker: een tenant in Spaak</text>
+
+    <rect x="30" y="605" width="160" height="80" rx="8" fill="#f3e8fd" stroke="#7e3af2"/>
+    <text x="110" y="635" text-anchor="middle" font-weight="bold" font-size="13">Metser</text>
+    <text x="110" y="655" text-anchor="middle" font-size="11">de fietsenmaker</text>
+    <rect x="205" y="605" width="190" height="80" rx="8" fill="#fff4ce" stroke="#9a6700"/>
+    <text x="300" y="635" text-anchor="middle" font-weight="bold" font-size="13">Bestek</text>
+    <text x="300" y="655" text-anchor="middle" font-size="11">aanvraag van zijn klant:</text>
+    <text x="300" y="671" text-anchor="middle" font-size="11">stadsfiets, rem en ketting</text>
+    <rect x="410" y="605" width="170" height="80" rx="8" fill="#f5f5f5" stroke="#555"/>
+    <text x="495" y="635" text-anchor="middle" font-weight="bold" font-size="13">Grondstof</text>
+    <text x="495" y="655" text-anchor="middle" font-size="11">zijn voorraad, agenda,</text>
+    <text x="495" y="671" text-anchor="middle" font-size="11">nummer van de klant</text>
+    <rect x="595" y="605" width="140" height="80" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="665" y="626" text-anchor="middle" font-weight="bold" font-size="12">Klantgereedschap</text>
+    <text x="665" y="645" text-anchor="middle" font-size="11" font-weight="bold">werkbon-agent</text>
+    <text x="665" y="661" text-anchor="middle" font-size="11" fill="#999">voorraad-agent</text>
+    <text x="665" y="677" text-anchor="middle" font-size="11" fill="#999">ophaal-agent</text>
+    <rect x="750" y="605" width="130" height="80" rx="8" fill="#e6f4ea" stroke="#176f2c"/>
+    <text x="815" y="635" text-anchor="middle" font-weight="bold" font-size="13">Resultaat</text>
+    <text x="815" y="655" text-anchor="middle" font-size="11">een werkbon,</text>
+    <text x="815" y="671" text-anchor="middle" font-size="11">klaar om te starten</text>
+    <text x="450" y="705" text-anchor="middle" font-size="11" fill="#555">Het bestek kiest het gereedschap: voor een werkbon alleen de werkbon-agent, en die krijgt alleen zijn deel van het bestek.</text>
+    <text x="450" y="722" text-anchor="middle" font-size="11" fill="#555">Elke fietsenmaker is een tenant: het gereedschap ziet alleen zijn werf, nooit die van een andere klant van Spaak.</text>
+    <text x="450" y="739" text-anchor="middle" font-size="11" fill="#555">Een agent is in beide rollen gereedschap, nooit grondstof.</text>
+    <text x="20" y="790" font-weight="bold" font-size="15">Samenwerken op één werf: één metser, met agents per soort werk</text>
+    <rect x="10" y="802" width="880" height="155" rx="12" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="8 5"/>
+    <rect x="20" y="815" width="125" height="62" rx="8" fill="#f3e8fd" stroke="#7e3af2"/>
+    <text x="82" y="835" text-anchor="middle" font-weight="bold" font-size="13">Bestek</text>
+    <text x="82" y="852" text-anchor="middle" font-size="10">metser kiest; tickets</text>
+    <text x="82" y="866" text-anchor="middle" font-size="10">voorgesteld door agent</text>
+    <line x1="145" y1="846" x2="165" y2="846" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <rect x="167" y="815" width="125" height="62" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="229" y="835" text-anchor="middle" font-weight="bold" font-size="13">Mortel eerst</text>
+    <text x="229" y="852" text-anchor="middle" font-size="10">agent, eigen ticket</text>
+    <text x="229" y="866" text-anchor="middle" font-size="10">muren wachten erop</text>
+    <line x1="292" y1="846" x2="312" y2="846" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <rect x="314" y="815" width="125" height="62" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="376" y="835" text-anchor="middle" font-weight="bold" font-size="13">Muur zetten</text>
+    <text x="376" y="852" text-anchor="middle" font-size="10">agents na elkaar,</text>
+    <text x="376" y="866" text-anchor="middle" font-size="10">elk eigen worktree</text>
+    <line x1="439" y1="846" x2="459" y2="846" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <rect x="461" y="815" width="125" height="62" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="523" y="835" text-anchor="middle" font-weight="bold" font-size="13">Keuren</text>
+    <text x="523" y="852" text-anchor="middle" font-size="10">agents tegelijk,</text>
+    <text x="523" y="866" text-anchor="middle" font-size="10">elk met verse context</text>
+    <line x1="586" y1="846" x2="606" y2="846" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <rect x="608" y="815" width="125" height="62" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="670" y="835" text-anchor="middle" font-weight="bold" font-size="13">Verifier</text>
+    <text x="670" y="852" text-anchor="middle" font-size="10">oordeelt als laatste</text>
+    <text x="670" y="866" text-anchor="middle" font-size="10">op gedeelde staging</text>
+    <line x1="733" y1="846" x2="753" y2="846" stroke="#555" stroke-width="2" marker-end="url(#pijlm)"/>
+    <rect x="755" y="815" width="125" height="62" rx="8" fill="#e6f4ea" stroke="#176f2c"/>
+    <text x="817" y="835" text-anchor="middle" font-weight="bold" font-size="13">Tekenen</text>
+    <text x="817" y="852" text-anchor="middle" font-size="10">metser: de release</text>
+    <text x="817" y="866" text-anchor="middle" font-size="10">onomkeerbaar: per stuk</text>
+    <text x="30" y="898" font-size="11" fill="#555">Agents praten niet rechtstreeks met elkaar: ze geven door via het ticket en de handoff. De metser kijkt mee en stuurt bij.</text>
+    <text x="30" y="915" font-size="11" fill="#555">Afgekeurd gaat terug naar het gereedschap dat zette; na drie keer beslist de metser. Eén release en één muur op staging tegelijk.</text>
+    <text x="30" y="932" font-size="11" fill="#555">Een vakman is altijd een mens: zijn gereedschap kan autonoom zijn, hij niet. Zijn gereedschap gaat door de AI-gateway.</text>
+    <text x="30" y="949" font-size="11" fill="#555">Bij hoge autonomie tekent de metser vooraf per soort werk, en altijd de release.</text>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" role="img" aria-label="Schema van links naar rechts: het repo werkkader, de plugin, het setup-script, de werkplek en de sessie. Onder elke stap wat de rooktest bewees. Onderaan het repo van het project, dat zijn eigen AGENTS.md in de sessie brengt.">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <defs>
+    <marker id="pijlkort" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <g font-family="system-ui,sans-serif" fill="#222">
+    <rect x="10" y="20" width="150" height="96" rx="8" fill="#f5f5f5" stroke="#222"/>
+    <text x="85" y="44" text-anchor="middle" font-weight="bold" font-size="13">1. Repo werkkader</text>
+    <text x="85" y="66" text-anchor="middle" font-size="11">het vakmanschap,</text>
+    <text x="85" y="82" text-anchor="middle" font-size="11">op één plek bewaard</text>
+    <text x="85" y="102" text-anchor="middle" font-size="10" fill="#555">het magazijn</text>
+
+    <rect x="192" y="20" width="150" height="96" rx="8" fill="#e8f0fe" stroke="#1a56db"/>
+    <text x="267" y="44" text-anchor="middle" font-weight="bold" font-size="13">2. Plugin</text>
+    <text x="267" y="66" text-anchor="middle" font-size="11">de vorm waarin Claude</text>
+    <text x="267" y="82" text-anchor="middle" font-size="11">Code het kan inladen</text>
+    <text x="267" y="102" text-anchor="middle" font-size="10" fill="#555">de verpakking</text>
+
+    <rect x="374" y="20" width="150" height="96" rx="8" fill="#fff4ce" stroke="#9a6700"/>
+    <text x="449" y="44" text-anchor="middle" font-weight="bold" font-size="13">3. Setup-script</text>
+    <text x="449" y="66" text-anchor="middle" font-size="11">haalt de verpakking op</text>
+    <text x="449" y="82" text-anchor="middle" font-size="11">en pakt ze uit</text>
+    <text x="449" y="102" text-anchor="middle" font-size="10" fill="#555">wie de werkplek klaarzet</text>
+
+    <rect x="556" y="20" width="150" height="96" rx="8" fill="#e6f4ea" stroke="#176f2c"/>
+    <text x="631" y="44" text-anchor="middle" font-weight="bold" font-size="13">4. Werkplek</text>
+    <text x="631" y="66" text-anchor="middle" font-size="11">afgeschermde plek per</text>
+    <text x="631" y="82" text-anchor="middle" font-size="11">werf: server of cloud</text>
+    <text x="631" y="102" text-anchor="middle" font-size="10" fill="#555">de werkplek, klaargezet</text>
+
+    <rect x="738" y="20" width="150" height="96" rx="8" fill="#f3e8fd" stroke="#7e3af2"/>
+    <text x="813" y="44" text-anchor="middle" font-weight="bold" font-size="13">5. Sessie</text>
+    <text x="813" y="66" text-anchor="middle" font-size="11">de agent werkt met de</text>
+    <text x="813" y="82" text-anchor="middle" font-size="11">skills en de hook</text>
+    <text x="813" y="102" text-anchor="middle" font-size="10" fill="#555">een werkdag</text>
+
+    <line x1="160" y1="68" x2="190" y2="68" stroke="#555" stroke-width="2" marker-end="url(#pijlkort)"/>
+    <line x1="342" y1="68" x2="372" y2="68" stroke="#555" stroke-width="2" marker-end="url(#pijlkort)"/>
+    <line x1="524" y1="68" x2="554" y2="68" stroke="#555" stroke-width="2" marker-end="url(#pijlkort)"/>
+    <line x1="706" y1="68" x2="736" y2="68" stroke="#555" stroke-width="2" marker-end="url(#pijlkort)"/>
+
+    <text x="176" y="140" text-anchor="middle" font-size="11" fill="#176f2c">geslaagd (5)</text>
+    <text x="176" y="156" text-anchor="middle" font-size="10" fill="#555">repo werkt als</text>
+    <text x="176" y="170" text-anchor="middle" font-size="10" fill="#555">catalogus</text>
+    <text x="358" y="140" text-anchor="middle" font-size="11" fill="#9a6700">half (4)</text>
+    <text x="358" y="156" text-anchor="middle" font-size="10" fill="#555">openbaar lukt,</text>
+    <text x="358" y="170" text-anchor="middle" font-size="10" fill="#555">privé nog niet</text>
+    <text x="540" y="140" text-anchor="middle" font-size="11" fill="#176f2c">geslaagd</text>
+    <text x="540" y="156" text-anchor="middle" font-size="10" fill="#555">klaarzetten: één keer</text>
+    <text x="540" y="170" text-anchor="middle" font-size="10" fill="#555">per omgeving; bijwerken</text>
+    <text x="540" y="184" text-anchor="middle" font-size="10" fill="#555">bij elke sessie</text>
+    <text x="722" y="140" text-anchor="middle" font-size="11" fill="#176f2c">geslaagd (8, 9)</text>
+    <text x="722" y="156" text-anchor="middle" font-size="10" fill="#555">vaste versie,</text>
+    <text x="722" y="170" text-anchor="middle" font-size="10" fill="#555">hook draait</text>
+
+    <rect x="556" y="200" width="332" height="70" rx="8" fill="#fff" stroke="#bbb" stroke-dasharray="4 3"/>
+    <text x="722" y="224" text-anchor="middle" font-weight="bold" font-size="12">Repo van het project</text>
+    <text x="722" y="242" text-anchor="middle" font-size="11">eigen AGENTS.md met de blokken uit het werkkader</text>
+    <text x="722" y="258" text-anchor="middle" font-size="10" fill="#176f2c">geslaagd (2, 6): de cloud laadt ze, sync vult ze</text>
+    <line x1="813" y1="200" x2="813" y2="118" stroke="#555" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#pijlkort)"/>
+  </g>
+</svg>

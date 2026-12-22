@@ -2,6 +2,8 @@
 
 De gedeelde laag onder elk project: afspraken, best practices, skills en scripts. Een tweede brein dat leert van elk project en zichzelf verbetert.
 
+Waarom en hoe: [`docs/concept.md`](docs/concept.md). De metafoor van de metser: [`docs/metafoor.md`](docs/metafoor.md). Wat beslist is, met de reden: [`docs/besluiten.md`](docs/besluiten.md). De woorden: [`GLOSSARY.md`](GLOSSARY.md).
+
 ## Principes
 
 1. **Niet van nul.** Elk project start met het werkkader als methode.
@@ -23,7 +25,8 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt.
 - `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en `hooks.json` met de hook van de plugin (zie Werkplek).
-- `docs/adr/`: beslissingen over het werkkader zelf.
+- `docs/`: het concept, de metafoor en de besluiten, met de platen in `docs/platen/`.
+- `docs/adr/`: beslissingen die moeilijk terug te draaien zijn.
 
 ## Catalogus
 
@@ -88,3 +91,5 @@ Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`
 ## Wijzigen
 
 Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Alleen de eigenaar aanvaardt en merget.
+
+Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Iedereen mag een issue openen; een agent voert alleen uit wat van de eigenaar komt (`AGENTS.md`).
