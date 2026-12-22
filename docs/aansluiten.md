@@ -26,17 +26,22 @@ Het werkkader is privé. Een werkplek in de cloud heeft daarom een eigen sleutel
 
 De agent kan deze sleutel lezen. Daarom mag ze niets anders kunnen dan dit ene repo lezen.
 
+Is ze vervallen, dan zegt een nieuwe sessie `werkkader: NIET klaar`. Maak dan een nieuwe sleutel op dezelfde manier, en vervang de oude in het setup-script van elke omgeving.
+
 ## 3. Per project: een omgeving in de cloud
 
-Maak op claude.ai/code een nieuwe omgeving met de naam van het project.
+1. Open [claude.ai/code](https://claude.ai/code) en begin een nieuwe sessie, zonder iets te versturen.
+2. Klik onder het berichtvak op de eerste knop, die met de naam van de omgeving. Kies **New environment**; staat het er niet meteen, open dan eerst **Environments**.
+3. Geef de omgeving de naam van het project. Vul **Environment variables** en **Setup script** in zoals hieronder, en laat **Network access** staan.
+4. Klik **Add environment**.
 
-Omgevingsvariabele:
+**Environment variables:**
 
 ```text
 WERKKADER_BIJWERKEN=1
 ```
 
-Setup-script. Vul de sleutel in, en de namen die nergens mogen staan: gezinsleden, klanten, je adres.
+**Setup script.** Vul de sleutel in, en de namen die nergens mogen staan: gezinsleden, klanten, je adres.
 
 ```bash
 #!/bin/bash
@@ -48,10 +53,15 @@ EINDE
 cat > "$HOME/.config/werkkader/sleutel" <<'EINDE'
 https://x-access-token:VUL HIER DE SLEUTEL IN@github.com
 EINDE
-[ -d "$HOME/werkkader" ] || git clone -q -c credential.helper= \
+log=${WERKKADER_LOG:-/tmp/werkkader-setup.log}
+[ -d "$HOME/werkkader" ] || GIT_TERMINAL_PROMPT=0 git clone -q -c credential.helper= \
   -c credential.helper="store --file=$HOME/.config/werkkader/sleutel" \
-  https://github.com/fabcet/werkkader.git "$HOME/werkkader"
-bash "$HOME/werkkader/scripts/cloud-start.sh"
+  https://github.com/fabcet/werkkader.git "$HOME/werkkader" 2> "$log"
+if [ -f "$HOME/werkkader/scripts/cloud-start.sh" ]; then
+  bash "$HOME/werkkader/scripts/cloud-start.sh"
+else
+  echo "werkkader: NIET klaar, er mist: het werkkader zelf. Kijk de sleutel na." >> "$log"
+fi
 exit 0
 ```
 

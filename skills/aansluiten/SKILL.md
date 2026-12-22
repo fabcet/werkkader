@@ -27,7 +27,7 @@ Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijke
 
 6. **Zet de regels erin**, op een eigen tak.
    - Zet in `AGENTS.md` de lege markers van het blok `alle`, en van `gehost` als het online staat of komt. Behoud wat er al staat. De vorm van een marker staat in `../../README.md`, deel Blokken in een repo.
-   - Volg de skill `setup-matt-pocock-skills`, met deze antwoorden: GitHub, de standaardlabels, één context. Haar blok komt in `AGENTS.md`, ook als er een `CLAUDE.md` is.
+   - Volg `setup-matt-pocock-skills` uit de basis. Je kan haar niet starten en ziet haar niet in je lijst: zoek haar `SKILL.md` in de map van de plugin `mattpocock-skills` (`find ~ -path '*setup-matt-pocock-skills/SKILL.md'`) en lees ze, met de sjablonen ernaast. De antwoorden: GitHub, de standaardlabels, één context. Haar blok komt in `AGENTS.md`, ook als er een `CLAUDE.md` is. Faalt haar controle met `gh repo view`, dan volstaat dat `gh api repos/<eigenaar>/<repo>` het project toont.
    - Vul de blokken: `uv run --no-project --python 3.12 python <werkkader>/scripts/sync.py <repo>`. Klaar als dezelfde opdracht met `--check` niets meldt.
    - Botst een bestaande regel met een blok, leg de keuze voor.
 
@@ -47,6 +47,7 @@ In een nieuwe sessie, na de merge. Toon per punt de ruwe uitvoer. Eén punt zond
 |---|---|
 | Regels geladen | noem de eerste regel van elk blok uit je context, zonder het bestand te openen; `sync.py --check` meldt niets |
 | Skills geladen | de skills van werkkader en van de basis staan in je lijst |
+| De git-hooks draaien in dit project | `git config --show-origin core.hooksPath`, in het project zelf, wijst naar de hooks van werkkader. Een eigen instelling van het project, zoals die van husky, zet ze uit: leg dat voor aan de eigenaar |
 | Een verboden naam komt er niet in | in een wegwerprepo onder `/tmp`, met `WERKKADER_WOORDEN` op een map met een lijst `alle` met één verzonnen naam: een commit met die naam wordt geweigerd, een commit zonder lukt |
 | `production` is op slot | de tests van werkkader zelf: `tests/test_pre_push.py`, en `tests/test_eenrichting.py -k slot`, vanuit de clone van werkkader |
 | Startpakket en labels | de bestanden van stap 7, `docs/agents/`, en de zes labels op GitHub |

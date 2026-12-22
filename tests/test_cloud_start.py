@@ -121,6 +121,21 @@ def setup_script():
     return tekst
 
 
+def test_mislukt_de_clone_dan_zegt_de_log_het(plek):
+    # Dan is er geen cloud-start.sh: het geplakte script moet het zelf zeggen. Gevonden bij de eerste keuring.
+    map_, env = plek
+    subprocess.run(["git", "config", "--global", f"url.{map_ / 'bestaat-niet'}.insteadOf",
+                    "https://github.com/fabcet/werkkader.git"], check=True, env=env)
+
+    r = subprocess.run(["bash", "-c", setup_script().replace("VUL HIER DE SLEUTEL IN", "geheim-123")], cwd=map_,
+                       capture_output=True, text=True, env=env)
+
+    log = (map_ / "setup.log").read_text(encoding="utf-8")
+    assert r.returncode == 0 and log.splitlines()[-1].startswith("werkkader: NIET klaar"), r.stderr + log
+    assert len(log.splitlines()) > 1  # ook de fout van git zelf
+    assert "geheim-123" not in r.stdout + r.stderr + log
+
+
 def test_het_setup_script_uit_de_handleiding(plek):
     map_, env = plek
     thuis = pathlib.Path(env["HOME"])
