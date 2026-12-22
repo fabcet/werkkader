@@ -17,8 +17,8 @@ De scripts staan in `../../scripts/` vanaf de map van deze skill. Start ze met `
 
 1. **Beslis of het ticket groot is.** Groot is allebei: minstens twee delen die apart te keuren zijn, en te veel om ruim in één sessie te passen. Anders is het klein: één bouwer en één keurder, en deze skill stopt hier.
 2. **Verdeel.** Elk stuk is apart te bouwen en te keuren, heeft een eigen "Klaar als" met `Bewijs:`, en past ruim onder de grens. Maak zo weinig stukken als kan: elke nieuwe agent leest eerst alle regels opnieuw. Zet ze in de volgorde waarin ze op elkaar bouwen. Samen dekken ze elk punt van "Klaar als" van het ticket.
-3. **Vraag de eigenaar om de verdeling goed te keuren**, in gewone woorden: per stuk wat er dan werkt. Wacht op een ja.
-4. **Maak per stuk een sub-issue** onder het ticket, met `github.py issue create`.
+3. **Vraag de eigenaar om de verdeling goed te keuren**, in gewone woorden: per stuk wat er dan werkt. Vraag er meteen bij of elk stuk het label `ready-for-agent` mag krijgen: zonder dat label mag een bouwer niet beginnen. Wacht op een ja.
+4. **Maak per stuk een sub-issue** onder het ticket, met `github.py issue create --parent <nummer van het ticket> --label ready-for-agent`.
 5. **Maak het logboek** buiten git, op een vaste plek buiten de tijdelijke map van je sessie, volgens "Het logboek".
 6. **Start een verse hoofdsessie** in de achtergrond. Geef haar alleen deze skill, haar rol, en het pad van het logboek. Jij bouwt en keurt niets aan dit ticket. Zeg de eigenaar dat het loopt. Je volgt haar met `context.py wachten`, zoals zij haar agents volgt.
 
@@ -55,7 +55,7 @@ Geef deze regels letterlijk mee aan elke bouwer en keurder:
 
 ### Volgen
 
-Start elke agent in de achtergrond (`run_in_background: true`): in de voorgrond wacht je tot hij klaar is, en ziet niemand de grens. `context.py wachten <id van de agent>` geeft één regel. Draai het in de voorgrond, telkens opnieuw tot er een einde is.
+Start elke agent in de achtergrond (`run_in_background: true`): in de voorgrond wacht je tot hij klaar is, en ziet niemand de grens. `context.py wachten <id van de agent>` geeft één regel. Draai het in de voorgrond met een time-out van 600000 ms, want het wacht tot 9 minuten. Herhaal tot er een einde is.
 
 | Woord | Wat je doet |
 |---|---|

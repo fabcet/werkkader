@@ -57,6 +57,13 @@ def test_een_schone_tekst_gaat_naar_github(s):
     assert s.geplaatst == [["issue", "create", "--title=Een titel", "--label=les", "--body-file=-"], "Een tekst." + MERK]
 
 
+def test_een_sub_issue_hangt_onder_het_ticket(s):
+    uit = s.draai("issue", "create", "--titel", "Stuk 1", "--tekst", "T", "--parent", "12", "--label", "les")
+
+    assert uit.returncode == 0, uit.stderr
+    assert s.geplaatst[0] == ["issue", "create", "--title=Stuk 1", "--parent=12", "--label=les", "--body-file=-"]
+
+
 def test_een_pr_heeft_geen_merkteken_nodig(s):
     assert s.draai("pr", "create", "--titel", "T1", "--tekst", "T", "--head", "tak", "--draft", tekst="Tekst\n").returncode == 0
     assert s.geplaatst[0] == ["pr", "create", "--title=T1", "--head=tak", "--draft", "--body-file=-"]
@@ -112,7 +119,8 @@ def test_zonder_de_controle_zelf_komt_er_niets_op(s, weg):
     (["issue", "create", "--tekst", "T"], "Tekst" + MERK),
     (["issue", "comment", "--tekst", "T"], "Tekst" + MERK),
     (["issue", "edit", "5", "--tekst", "T", "--draft"], "Tekst" + MERK),
-], ids=["merkteken", "leeg", "onleesbaar", "geen-tekst", "geen-titel", "geen-nummer", "optie-past-niet"])
+    (["issue", "comment", "5", "--tekst", "T", "--parent", "12"], "Tekst" + MERK),
+], ids=["merkteken", "leeg", "onleesbaar", "geen-tekst", "geen-titel", "geen-nummer", "optie-past-niet", "parent-past-niet"])
 def test_een_onvolledige_opdracht_wordt_geweigerd(s, args, tekst):
     uit = s.draai(*args, tekst=tekst)
 

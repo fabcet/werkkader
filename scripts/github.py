@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --no-project --python 3.12 python
 """Zet een tekst op GitHub, maar pas na de woordcontrole over de tekst, de titel en de labels.
 
-    github.py issue create  --titel <titel> --tekst <bestand> [--label <label>]...
+    github.py issue create  --titel <titel> --tekst <bestand> [--label <label>]... [--parent <nummer>]
     github.py issue comment <nummer> --tekst <bestand>
     github.py issue edit    <nummer> [--titel <titel>] [--tekst <bestand>]
     github.py pr create     --titel <titel> --tekst <bestand> [--base <tak>] [--head <tak>] [--draft]
@@ -48,6 +48,7 @@ def main() -> int:
     p.add_argument("--titel")
     p.add_argument("--tekst", type=pathlib.Path)
     p.add_argument("--label", action="append", default=[])
+    p.add_argument("--parent", type=int, help="maakt een sub-issue onder dit issue")
     p.add_argument("--base")
     p.add_argument("--head")
     p.add_argument("--draft", action="store_true")
@@ -59,8 +60,8 @@ def main() -> int:
         return weiger("de titel of de tekst ontbreekt")
     if a.wat == "comment" and a.titel or a.wat == "edit" and not (a.titel or a.tekst):
         return weiger("geef bij edit een titel of een tekst, en bij comment alleen een tekst")
-    if a.label and (a.soort, a.wat) != ("issue", "create"):
-        return weiger("een label kan alleen bij issue create")
+    if (a.label or a.parent is not None) and (a.soort, a.wat) != ("issue", "create"):
+        return weiger("label en parent kunnen alleen bij issue create")
     if (a.base or a.head or a.draft) and (a.soort, a.wat) != ("pr", "create"):
         return weiger("base, head en draft kunnen alleen bij pr create")
 
@@ -80,7 +81,7 @@ def main() -> int:
         return weiger("de woordcontrole vond een verboden woord of lukte niet")
 
     opdracht = ["gh", a.soort, a.wat] + ([str(a.nummer)] if a.nummer is not None else [])
-    for optie, waarde in [("title", a.titel), ("base", a.base), ("head", a.head), *(("label", w) for w in a.label)]:
+    for optie, waarde in [("title", a.titel), ("parent", a.parent), ("base", a.base), ("head", a.head), *(("label", w) for w in a.label)]:
         if waarde:
             opdracht.append(f"--{optie}={waarde}")
     if a.draft:
