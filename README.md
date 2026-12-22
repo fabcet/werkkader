@@ -86,12 +86,14 @@ De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks
 - een push die geschiedenis overschrijft of een tak wist;
 - `rm` buiten de map van de sessie en `/tmp`;
 - verwijderen via een koppeling, en versturen of wijzigen via Gmail, Google Agenda, n8n of Canva;
-- een comment zonder het merkteken;
+- een comment zonder het merkteken, ook via een review of `gh api`;
 - een agent met de naam `verifier` die iets wijzigt.
 
 Bij twijfel weigert hij: ook zonder Python, bij een fout in de controle of als het bestand ontbreekt. Hij leest alleen de tekst van een opdracht: hij vangt een vergissing, geen kwade wil.
 
 Wat maar in één project geldt, komt in een eigen hook van dat project. De strengste beslissing telt. Een vaste afspraak: zet een verifier zijn oordeel met een script, dan heet dat `oordeel.sh <nummer> <oordeel>` en leest het de tekst op stdin. De hook leest die tekst dan niet als opdracht. Een vals positief los je op in `hooks/eenrichting.py`, met een test erbij.
+
+Een agent voert een opdracht in de shell niet alleen met `Bash` uit, maar ook met `Monitor` en `PowerShell`. Zet ze alle drie in de `matcher` van de eigen hook, `Bash|Monitor|PowerShell`, en laat het script ze alle drie nakijken: de opdracht staat telkens in `tool_input.command`. `Monitor` op een WebSocket heeft geen `command` en mag door.
 
 ## Werkplek
 

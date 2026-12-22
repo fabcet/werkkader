@@ -8,11 +8,14 @@ import os
 import pathlib
 import subprocess
 import sys
+import time
 
 import pytest
 
 WERKKADER = pathlib.Path(__file__).resolve().parent.parent
 SESSIE = "/werk/project/.claude/worktrees/w"
+# Elke tool die een opdracht in de shell uitvoert, met de opdracht in het veld "command".
+SHELL_TOOLS = ("Bash", "Monitor", "PowerShell")
 
 
 def startregels():
@@ -43,7 +46,10 @@ def beslis(tool, invoer, agent=None, cwd=SESSIE):
 
 
 def bash(opdracht, agent=None, cwd=SESSIE):
-    return beslis("Bash", {"command": opdracht}, agent, cwd)
+    """De beslissing over een opdracht in de shell. Elke tool die ze uitvoert, moet dezelfde krijgen."""
+    per_tool = {tool: beslis(tool, {"command": opdracht}, agent, cwd) for tool in SHELL_TOOLS}
+    assert len(set(per_tool.values())) == 1, per_tool
+    return per_tool["Bash"]
 
 
 # --- verwijderen, publiceren en geheimen op GitHub
@@ -256,6 +262,37 @@ def test_comment_uit_een_bestand_wordt_gelezen(tmp_path):
     assert comment("bestaat-niet.md") == "weigert"  # onleesbaar: bij twijfel
 
 
+@pytest.mark.parametrize("vorm", [
+    "gh issue comment 1 --body-file {} ; echo ok",
+    "gh issue comment 1 --body-file {}; echo ok",
+    "gh issue comment 1 --body-file {}&& echo ok",
+    "gh issue comment 1 -F {}|cat",
+    "gh issue comment 1 --body-file {}>/dev/null",
+    "gh issue comment 1 --body-file {}</dev/null",
+    "(gh issue comment 1 --body-file {})",
+    "gh issue comment 1 --body-file '{}'; echo ok",
+    'gh issue comment 1 --body-file "{}"&& echo ok',
+    "gh pr comment 1 --input {}; echo ok",
+    "gh pr comment 1 -F body=@{}; echo ok",
+    "gh pr comment 1 -F 'body=@{}'; echo ok",
+    "gh pr comment 1 -F body=@'{}'; echo ok",
+])
+def test_een_teken_van_de_shell_hoort_niet_bij_het_pad(tmp_path, vorm):
+    (tmp_path / "zonder.md").write_text("Op main.\n", encoding="utf-8")
+    (tmp_path / "met.md").write_text(f"Op main.\n\n{MERKTEKEN}\n", encoding="utf-8")
+    assert bash(vorm.format("met.md"), cwd=str(tmp_path)) == "laat-door"
+    assert bash(vorm.format("zonder.md"), cwd=str(tmp_path)) == "weigert"
+
+
+@pytest.mark.parametrize("vorm", ["--body-file 'k;x.md'", "--body-file 'k;a=b.md'", '--body-file "k&x.md"', "-F 'body=@k;x.md'", '-F body=@"k)x.md"'])
+def test_tussen_aanhalingstekens_hoort_het_teken_wel_bij_het_pad(tmp_path, vorm):
+    # Anders leest de hook k, een ander bestand dan gh verstuurt.
+    (tmp_path / "k").write_text(f"{MERKTEKEN}\n", encoding="utf-8")
+    for naam in ("k;x.md", "k&x.md", "k)x.md"):
+        (tmp_path / naam).write_text("Op main.\n", encoding="utf-8")
+    assert bash(f"gh issue comment 1 {vorm}", cwd=str(tmp_path)) == "weigert"
+
+
 # --- de verifier wijzigt niets
 
 
@@ -319,7 +356,8 @@ def test_een_project_mag_deze_functies_gebruiken():
 # --- faalt gesloten
 
 
-@pytest.mark.parametrize("invoer", ["geen json", "", "[]", '{"tool_name": "Bash", "tool_input": {"command": 5}}'])
+@pytest.mark.parametrize("invoer", ["geen json", "", "[]", '{"tool_name": "Bash", "tool_input": {"command": 5}}',
+                                    '{"tool_name": "Monitor", "tool_input": {"command": 5}}'])
 def test_onleesbare_invoer_weigert(invoer):
     r = start(invoer)
     assert r.returncode == 2 or '"deny"' in r.stdout
@@ -346,10 +384,214 @@ def test_kapotte_hook_weigert(tmp_path):
 
 def test_de_plugin_ziet_elke_opdracht_en_elke_koppeling():
     [(matcher, _)] = startregels()
-    assert matcher == "Bash|mcp__.*"
+    assert matcher == "Bash|Monitor|PowerShell|mcp__.*"
+    assert set(SHELL_TOOLS) <= set(matcher.split("|"))
+
+
+def test_monitor_op_een_websocket_laat_door():
+    assert beslis("Monitor", {"ws": {"url": "wss://voorbeeld.test/stroom"}, "description": "x"}) == "laat-door"
 
 
 def test_geen_eigen_tijdslimiet():
     # Een hook die over tijd gaat, houdt de opdracht niet tegen: een korte limiet maakt hem dus zwakker.
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
     assert all("timeout" not in r for h in hooks for r in h["hooks"])
+
+
+# --- gewone schrijfwijzen van hetzelfde: gevonden bij een keuring van de hele hook
+
+
+@pytest.mark.parametrize("opdracht", [
+    # De vlag voor de repo mag voor het subcommando staan.
+    "gh issue -R iemand/x delete 1 --yes",
+    "gh issue --repo=iemand/x delete 1 --yes",
+    "gh pr -R iemand/x merge 1",
+    "gh pr close 1 --delete-branch",
+    # Een opdracht over meer regels.
+    "gh api repos/iemand/x \\\n  -X DELETE",
+    "gh api repos/iemand/x \\\n  --method DELETE",
+    "gh api repos/iemand/x -f body='een\ntwee' -X PUT",
+    "gh issue \\\n  delete 1 --yes",
+    "gh api graphql -f query='mutation { deleteIssue(input: {issueId: \"x\"}) { clientMutationId } }'",
+    "gh auth status --show-token",
+    "gh auth status -t",
+    "git push -fu origin tak",
+    "git push -uf origin tak",
+    "git push origin '+tak'",
+    'git push origin ":tak"',
+    "(rm -rf /home/iemand/x)",
+    "/bin/rm -rf /home/iemand/x",
+    "\\rm -rf /home/iemand/x",
+    "bash -c 'rm -rf /home/iemand/x'",
+    "echo $(rm -rf /home/iemand/x)",
+    # Eerst schrijven, dan uitvoeren.
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\ntimeout 5 ./x.sh",
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\nnohup ./x.sh",
+])
+def test_andere_schrijfwijze_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh issue -R iemand/x view 1",
+    "gh pr list -R iemand/x",
+    "gh auth status",
+    "gh api graphql -f query='query { viewer { login } }'",
+    "git push -u origin tak\nfind . -type f -name x",
+    "(rm -rf /tmp/x)",
+    f"bash -c 'rm -rf {SESSIE}/build'",
+    "docker run --rm /x",
+])
+def test_andere_schrijfwijze_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh issue -R iemand/x comment 1 --body '{}'",
+    "gh issue reopen 1 --comment '{}'",
+    "gh pr review 1 --comment -b '{}'",
+    "gh pr review 1 --approve --body '{}'",
+    "gh api repos/iemand/x/issues/1/comments -f body='{}'",
+    "gh api -f 'body={}' repos/iemand/x/issues/1/comments",
+    "gh api repos/iemand/x/pulls/1/reviews --raw-field body='{}'",
+])
+def test_elke_vorm_van_een_comment_vraagt_het_merkteken(opdracht):
+    assert bash(opdracht.format("Nagegaan.")) == "weigert"
+    assert bash(opdracht.format(f"Nagegaan.\n\n{MERKTEKEN}\n")) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh pr review 1 --approve",
+    "gh api repos/iemand/x/issues -f title=x -f body='zie /comments'",  # een issue is geen comment
+    "gh api repos/iemand/x/issues/1/comments --jq '.[].body'",
+    "gh api repos/iemand/x/issues/1/comments | cut -d: -f 1",
+])
+def test_zonder_tekst_is_het_geen_comment(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("vlag", ["--body-file=", "--input="])
+def test_pad_na_een_gelijkteken(tmp_path, vlag):
+    (tmp_path / "zonder.md").write_text("Op main.\n", encoding="utf-8")
+    (tmp_path / "met.md").write_text(f"{MERKTEKEN}\n", encoding="utf-8")
+    assert bash(f"gh issue comment 1 {vlag}met.md; echo ok", cwd=str(tmp_path)) == "laat-door"
+    assert bash(f"gh issue comment 1 {vlag}zonder.md; echo ok", cwd=str(tmp_path)) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git stash", "git stash pop", "git branch -D tak", "git branch nieuw", "git branch -m oud nieuw", "git clean -fd",
+    "git worktree remove x", "git worktree add ../x", "git apply x.patch", "git am x.patch", "git pull",
+    "git remote set-url origin x", "git update-ref -d refs/heads/x", "git config user.name x", "git config --unset a.b",
+    "gh label create x", "gh issue -R iemand/x edit 1 --add-label x", "gh issue pin 1", "gh run rerun 1",
+    "gh workflow run x", "gh repo edit --description x",
+    "gh api repos/iemand/x/issues -f title=x", "gh api -X POST repos/iemand/x/issues",
+    "gh api graphql -f query='mutation { addStar(input: {}) { clientMutationId } }'",
+])
+def test_verifier_die_op_een_andere_manier_wijzigt_weigert(opdracht):
+    assert bash(opdracht, agent="verifier") == "weigert"
+    assert bash(opdracht) == "laat-door"  # een bouwer mag dit wel
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git stash list", "git branch", "git branch -a", "git branch --show-current", "git branch\nls", "git branch | cat",
+    "git branch -vv --contains HEAD", "git worktree list", "git apply --check x.patch", "git clean -n", "git fetch origin",
+    "git remote -v", "git config --get user.name", "git config core.hooksPath 2>/dev/null", "gh label list",
+    "gh issue -R iemand/x view 1", "gh run view 1 --log", "gh repo view --json owner", "gh repo clone iemand/x",
+    "gh api repos/iemand/x/issues", "gh api --method GET repos/iemand/x/issues -f state=all",
+    "gh api graphql -f query='query { viewer { login } }'",
+])
+def test_verifier_die_op_een_andere_manier_leest_laat_door(opdracht):
+    assert bash(opdracht, agent="verifier") == "laat-door"
+
+
+# --- waar een opdracht begint en eindigt, en in welke map ze loopt: gevonden bij de tweede keuring
+
+
+@pytest.mark.parametrize("opdracht", [
+    "cd /home/iemand && rm -rf x",
+    "cd ~ && rm -rf x",
+    "cd && rm -rf x",
+    "cd .. && rm -rf x",
+    'cd "$HOME/a"; rm -rf x',
+    "cd /home/iemand\nrm -rf x",
+    "cd sub && cd ../.. && rm -rf x",
+    "pushd /home/iemand && rm -rf x",
+    "(cd /home/iemand && rm -rf x)",
+    "(cd /home/iemand && (ls) && rm -rf x)",
+    "bash -c 'cd /home/iemand && rm -rf x'",
+    "if true; then rm -rf /home/iemand/x; fi",
+    "trap 'rm -rf /home/iemand/x' EXIT",
+    "rm -rf \\\n  /home/iemand/x",
+    "git push \\\n  --force origin tak",
+    "gh pr close 1 -dc x",
+    "gh repo create x --public",
+    "gh repo deploy-key delete 1",
+    "gh project item-delete 1 --id x",
+    "gh codespace delete",
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\ntime ./x.sh",
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\nFOO=1 ./x.sh",
+    f"cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\n{SESSIE}/x.sh",
+])
+def test_map_en_einde_van_de_opdracht_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "T=$(mktemp -d)\ntrap 'rm -rf \"$T\"' EXIT\ncp /etc/hosts \"$T\"",
+    "grep -rn 'rm -rf' /werk/ander",
+    "git commit -m 'rm buiten /tmp weigeren'",
+    "git commit -m 'hook (rm buiten /tmp) strenger'",
+    "gh api repos/a/b\ncurl -X PUT localhost",
+    "rm -f x\ncat /etc/hosts",
+    "git push -u origin tak\nrm -f x",
+    "git push -u origin tak\ndate +%s",
+    "cd sub && rm -rf x",
+    "cd sub && ls && cd .. && rm -rf x",
+    f"cd {SESSIE} && rm -rf build",
+    "cd /tmp && rm -rf x",
+    'D=$(mktemp -d) && cd "$D" && rm -rf x',
+    "(cd /home/iemand && ls); rm -rf build",
+    "D=$(cd /home/iemand && pwd)\nrm -rf build",
+    "(cd /home/iemand && (ls; pwd)) && rm -rf build",
+    "cd /home/iemand && rm -rf /tmp/x",
+    "cd /home/iemand && git rm x",
+    "gh repo create x --private",
+])
+def test_map_en_einde_van_de_opdracht_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git checkout-index -f -a", "git merge-file a b c", "sed -E -i s/a/b/ x", "git branch -dr o/x",
+    "gh api repos/iemand/x/issues -ftitle=b",
+])
+def test_verifier_die_schrijft_weigert(opdracht):
+    assert bash(opdracht, agent="verifier") == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", ["git branch 2>/dev/null", "git clean -nd", "sed -n -E 's/i/x/p' x"])
+def test_verifier_die_leest_mag_ook_zo(opdracht):
+    assert bash(opdracht, agent="verifier") == "laat-door"
+
+
+@pytest.mark.parametrize("tool, verwacht", [
+    ("mcp__n8n__n8n_delete_workflow", "weigert"),
+    ("mcp__x__batch_delete", "weigert"),
+    ("mcp__x__list_deleted_items", "laat-door"),
+])
+def test_koppeling_met_verwijderen_verderop_in_de_naam(tool, verwacht):
+    assert beslis(tool, {}) == verwacht
+
+
+def test_pad_vast_achter_de_vlag(tmp_path):
+    (tmp_path / "met.md").write_text(f"{MERKTEKEN}\n", encoding="utf-8")
+    (tmp_path / "zonder.md").write_text("Op main.\n", encoding="utf-8")
+    assert bash("gh issue comment 1 -Fmet.md", cwd=str(tmp_path)) == "laat-door"
+    assert bash("gh issue comment 1 -Fzonder.md", cwd=str(tmp_path)) == "weigert"
+
+
+def test_een_lange_opdracht_blijft_snel():
+    # Een hook die over tijd gaat, houdt de opdracht niet tegen.
+    begin = time.monotonic()
+    assert bash("cd a && rm x\n" * 2000) == "laat-door"
+    assert time.monotonic() - begin < 10
