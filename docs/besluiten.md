@@ -148,3 +148,7 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 - **126.** De bron van een les is het project in gewone woorden en de maand: `Bron: het huis, 2026-12`. Geen naam van een repo, geen link en geen ticketnummer, want dit repo is openbaar. Wat erachter zit, houdt het project zelf bij. Daarna volgt `Laatst bevestigd: <datum>` (besluit 68). (2026-12-22)
 - **127.** Een les staat meteen in de best practices van het project zelf. Kan ze een controle, een test of een hook worden, dan wordt ze dat in de plaats (`afspraken/alle.md`). Ze krijgt alleen een issue met het label `les` als ze ook elders kan gelden. Zo gaat geen les verloren, en leest de oogst alleen wat kans maakt. Vult besluit 66 aan. (2026-12-22)
 - **128.** Het merkteken vervangt de Engelse regel die de skill `triage` van de basis boven elke comment vraagt. Een bewuste afwijking van de basis: twee tekens voor hetzelfde maken onduidelijk welke tekst van de eigenaar komt. (2026-12-22)
+
+## Een sessie die misliep
+
+- **129.** Een eigen skill `misloop` zoekt uit waarom een sessie misliep, voor `retro` een verbetering voorstelt. Reden: `retro` vraagt niet wat er misging en eist geen bewijs per oorzaak, en een verklaring uit het geheugen geeft een verkeerde les. De basis blijft zoals ze is (besluit 61), en een afspraak zou altijd geladen zijn. Het idee komt uit `diagnosing-superpowers` van Superpowers (besluit 83); er is geen tekst overgenomen. (2026-12-22)

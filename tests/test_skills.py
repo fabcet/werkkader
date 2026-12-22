@@ -38,3 +38,10 @@ def test_elke_skill_heeft_haar_naam_en_een_beschrijving():
 def test_een_skill_noemt_geen_tool_van_een_agent():
     for skill in SKILLS:
         assert not TOOLS.findall(skill.read_text(encoding="utf-8")), skill
+
+
+def test_elk_bestand_naast_een_skill_is_bereikbaar():
+    for skill in SKILLS:
+        links = set(re.findall(r"\]\(([^)]+)\)", skill.read_text(encoding="utf-8")))
+        naast = {str(p.relative_to(skill.parent)) for p in skill.parent.rglob("*") if p.is_file()} - {"SKILL.md"}
+        assert links == naast, skill
