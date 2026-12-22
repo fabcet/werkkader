@@ -105,6 +105,23 @@ Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`
 
 De clone van werkkader is de map boven `core.hooksPath`: daaruit draaien de git-hooks. Staat ze op `main`, dan zet de hook ze op de laatste `origin/main`, alleen fast-forward en nooit met een reset, stash of force. Bestanden buiten git blijven staan. Staat ze op een andere branch, heeft ze eigen commits terwijl `origin/main` verder staat, of mislukt het ophalen of bijwerken, dan blijft ze zoals ze was. De ene regel noemt dan de reden en de commit van de clone. Zonder `core.hooksPath`, of als die niet naar een clone van werkkader wijst, slaat de hook deze stap stil over.
 
+## Leerlus
+
+Een kandidaat-les is een issue met het label `les` in het eigen project. De skill `oogst` keurt ze en maakt er een voorstel van, met twee scripts:
+
+```sh
+uv run --no-project --python 3.12 python scripts/oogst.py lijst <project>   # elke week, in een project zonder klanten
+uv run --no-project --python 3.12 python scripts/maandronde.py lijst        # elke maand, op de werkplek van het werkkader
+```
+
+- Met `voorstel` in plaats van `lijst` bundelt het script de gekeurde lessen op een nieuwe tak. Het pusht nooit naar `main` en nooit over een bestaande tak. De woordcontrole gaat eerst over de tekst: zonder lijst geen voorstel.
+- Een project oogst pas na `git config werkkader.oogst "<project in gewone woorden>"`. Een project met klanten zet dat nooit.
+- Alleen issues van de eigenaar van het repo tellen.
+- De maandronde leest de projecten met klanten uit `~/.config/werkkader/klantprojecten` (of `$WERKKADER_KLANTPROJECTEN`), buiten git, met per regel `eigenaar/repo = een praktijk`. Zonder bestand zijn er geen.
+- De maandronde stelt een nieuwe versie van de basis voor na 14 dagen, zet een best practice die 31 dagen niet bevestigd is in "Herbekijken" met een nieuwe datum, en meldt een skill die een tool noemt die maar één agent kent.
+
+De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tweede dag van elke maand. De geplande taak van een oogst hoort in het project zelf.
+
 ## Pagina
 
 `scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. Een GitHub Action bouwt ze bij elke merge naar `main` en zet ze op <https://fabcet.github.io/werkkader/>.
