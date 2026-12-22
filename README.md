@@ -22,7 +22,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 - `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd".
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt.
-- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit).
+- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en `hooks.json` met de hook van de plugin (zie Werkplek).
 - `docs/adr/`: beslissingen over het werkkader zelf.
 
 ## Catalogus
@@ -34,6 +34,8 @@ claude plugin marketplace add fabcet/werkkader
 claude plugin install werkkader@werkkader
 claude plugin install mattpocock-skills@werkkader
 ```
+
+De plugin `werkkader` heeft bewust geen `version` in `plugin.json`: dan is elke commit een versie. Met een vast nummer slaat `claude plugin update` nieuwe commits over.
 
 ## Blokken in een repo
 
@@ -51,7 +53,7 @@ Een repo kiest zijn blokken met de markers:
 <!-- werkkader:end alle -->
 ```
 
-## Hooks bij elke commit
+## Hooks bij elke commit en push
 
 `hooks/` draait rechtstreeks uit het werkkader, niet als kopie per repo. Een werkplek zet ze één keer voor elke repo:
 
@@ -61,6 +63,7 @@ git config --global core.hooksPath <werkkader>/hooks
 
 - `pre-commit`: weigert geheimen (gitleaks) en verboden woorden in wat toegevoegd wordt, en waarschuwt als de blokken in `AGENTS.md` verouderd zijn. Die waarschuwing houdt de commit niet tegen.
 - `commit-msg`: weigert verboden woorden in het commitbericht.
+- `pre-push`: weigert een push naar `main`. Een repo waar dat wel mag, zet `git config werkkader.pushNaarMain true`.
 
 Een verboden woord wordt geweigerd als los woord, en toegelaten binnen een id (`person.<naam>`). Voorbeelden: `tests/woordcontrole-voorbeelden.json`. De uitvoer noemt het woord nooit.
 
@@ -68,6 +71,16 @@ De lijsten staan buiten git, per werkplek, in `~/.config/werkkader/woorden` (of 
 
 - `alle`: verplicht, geldt in elke repo. Ontbreekt de lijst, dan lukt geen commit.
 - `<repo>`: optioneel, geldt alleen in de repo met die naam (uit de url van `origin`). Zo weigert `werkkader` meer dan een ander project.
+
+## Werkplek
+
+`scripts/werkplek-start.sh` start een werkplek: het installeert de plugins die ontbreken, zet `core.hooksPath` en start Remote Control vanuit het repo. Zonder `~/.werkplek-klaar` of zonder `.git` in het repo meldt het `werkplek: setup niet klaar` en wacht het.
+
+- `WERKPLEK_REPO`: het repo (standaard de clone waar het script staat).
+- `WERKPLEK_NAAM`: de naam in de app (standaard de mapnaam van het repo).
+- `WERKPLEK_CAPACITEIT`: hoeveel sessies tegelijk (standaard 4).
+
+Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en beide plugins. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
 
 ## Wijzigen
 

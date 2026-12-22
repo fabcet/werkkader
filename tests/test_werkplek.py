@@ -1,0 +1,147 @@
+"""Gedrag van scripts/bijwerken.sh en scripts/werkplek-start.sh, met een nep-claude die zijn argumenten noteert."""
+import json
+import os
+import pathlib
+import subprocess
+
+import pytest
+
+WERKKADER = pathlib.Path(__file__).resolve().parent.parent
+BIJWERKEN = WERKKADER / "scripts" / "bijwerken.sh"
+START = WERKKADER / "scripts" / "werkplek-start.sh"
+
+
+def script(pad, tekst):
+    pad.write_text("#!/bin/sh\n" + tekst, encoding="utf-8")
+    pad.chmod(0o755)
+
+
+@pytest.fixture
+def plek(tmp_path):
+    """Een thuismap, een remote met main, een clone, en claude en sleep als nep."""
+    bin_, thuis = tmp_path / "bin", tmp_path / "thuis"
+    bin_.mkdir()
+    thuis.mkdir()
+    script(bin_ / "claude", 'echo "$PWD: $*" >> "$NEP_LOG"\n'
+                            'case "$*" in "plugin list --json") echo "$NEP_PLUGINS";; esac\n'
+                            'case "$*" in $NEP_FAALT) echo ruis; echo ruis >&2; exit 1;; esac\n')
+    script(bin_ / "sleep", 'echo "sleep $*" >> "$NEP_LOG"\n')
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("WERKPLEK_", "WERKKADER_", "CLAUDE"))}
+    env |= {"PATH": f"{bin_}:{env['PATH']}", "HOME": str(thuis), "NEP_LOG": str(tmp_path / "log"),
+            "NEP_PLUGINS": "[]", "NEP_FAALT": "niets", "GIT_CONFIG_GLOBAL": str(thuis / ".gitconfig"),
+            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    p = Plek(tmp_path, env)
+    p.git(tmp_path, "init", "-q", "-b", "main", "bron")
+    p.git(tmp_path / "bron", "commit", "-q", "--allow-empty", "-m", "een")
+    p.git(tmp_path, "clone", "-q", "bron", "repo")
+    return p
+
+
+class Plek:
+    def __init__(self, map_, env):
+        self.map, self.env, self.repo = map_, env, map_ / "repo"
+
+    def git(self, map_, *opdracht):
+        return subprocess.run(["git", "-C", str(map_), *opdracht], capture_output=True, text=True, env=self.env,
+                              check=True).stdout.strip()
+
+    def draai(self, pad, **env):
+        return subprocess.run([str(pad)], cwd=self.repo, capture_output=True, text=True, env={**self.env, **env})
+
+    def log(self):
+        log = self.map / "log"
+        return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+
+
+def bijwerken(plek, **env):
+    return plek.draai(BIJWERKEN, **{"WERKKADER_BIJWERKEN": "1", "CLAUDE_PROJECT_DIR": str(plek.repo), **env})
+
+
+def test_bijwerken_zet_de_worktree_op_origin_main_en_werkt_de_plugins_bij(plek):
+    plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
+
+    uit = bijwerken(plek)
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+    assert plek.git(plek.repo, "rev-parse", "HEAD") == plek.git(plek.map / "bron", "rev-parse", "HEAD")
+    assert [r.split(": ", 1)[1] for r in plek.log()] == [
+        "plugin marketplace update werkkader", "plugin update werkkader@werkkader",
+        "plugin update mattpocock-skills@werkkader"]
+
+
+def test_bijwerken_doet_niets_zonder_de_schakelaar(plek):
+    uit = bijwerken(plek, WERKKADER_BIJWERKEN="0")
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+    assert plek.log() == []
+
+
+def faalt_fetch(plek):
+    plek.git(plek.repo, "remote", "set-url", "origin", str(plek.map / "bestaat-niet"))
+
+
+def faalt_merge(plek):
+    plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
+    plek.git(plek.repo, "commit", "-q", "--allow-empty", "-m", "eigen werk")
+
+
+@pytest.mark.parametrize("breek, faalt, reden", [
+    (faalt_fetch, "niets", "git fetch"),
+    (faalt_merge, "niets", "git merge --ff-only"),
+    (None, "plugin marketplace*", "catalogus"),
+    (None, "plugin update werkkader*", "plugin werkkader"),
+    (None, "plugin update mattpocock*", "plugin mattpocock-skills"),
+])
+def test_bijwerken_mislukt_geeft_een_regel_en_exit_0(plek, breek, faalt, reden):
+    if breek:
+        breek(plek)
+    commit = plek.git(plek.repo, "rev-parse", "--short", "HEAD")
+
+    uit = bijwerken(plek, NEP_FAALT=faalt)
+
+    assert uit.returncode == 0 and uit.stderr == ""
+    assert uit.stdout == f"werkkader: bijwerken mislukt ({reden}), deze sessie werkt met {commit}\n"
+
+
+def test_de_plugin_start_bijwerken_bij_het_begin_van_een_sessie():
+    hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+    opdracht = hooks["SessionStart"][0]["hooks"][0]["command"]
+
+    assert opdracht == '"${CLAUDE_PLUGIN_ROOT}"/scripts/bijwerken.sh'
+    assert os.access(BIJWERKEN, os.X_OK)
+
+
+@pytest.mark.parametrize("klaar, repo", [(False, "repo"), (True, "leeg")], ids=["geen-klaar", "geen-git"])
+def test_start_wacht_zonder_setup(plek, klaar, repo):
+    (plek.map / "leeg").mkdir()
+    if klaar:
+        (plek.map / "thuis" / ".werkplek-klaar").touch()
+
+    uit = plek.draai(START, WERKPLEK_REPO=str(plek.map / repo))
+
+    assert uit.stdout == "werkplek: setup niet klaar\n"
+    assert plek.log() == ["sleep infinity"]
+
+
+def test_start_installeert_wat_ontbreekt_en_start_remote_control(plek):
+    (plek.map / "thuis" / ".werkplek-klaar").touch()
+
+    uit = plek.draai(START, WERKPLEK_REPO=str(plek.repo), WERKPLEK_NAAM="mijn plek",
+                     NEP_PLUGINS='[{"id": "werkkader@werkkader"}]')
+
+    assert uit.returncode == 0, uit.stderr
+    assert [r.split(": ", 1)[1] for r in plek.log()] == [
+        "plugin list --json", "plugin marketplace add fabcet/werkkader", "plugin install mattpocock-skills@werkkader",
+        "remote-control --spawn worktree --name mijn plek --capacity 4"]
+    assert plek.log()[-1].startswith(f"{plek.repo}: ")
+    assert plek.git(plek.repo, "config", "--global", "core.hooksPath") == str(WERKKADER / "hooks")
+
+
+def test_start_gaat_door_als_een_plugin_niet_lukt(plek):
+    (plek.map / "thuis" / ".werkplek-klaar").touch()
+
+    uit = plek.draai(START, WERKPLEK_REPO=str(plek.repo), WERKPLEK_CAPACITEIT="2", NEP_FAALT="plugin install*")
+
+    assert "plugin werkkader niet geinstalleerd" in uit.stderr
+    assert plek.log()[-1].endswith("remote-control --spawn worktree --name repo --capacity 2")
