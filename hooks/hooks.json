@@ -13,7 +13,7 @@
       {
         "matcher": "startup|resume",
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/bijwerken.sh", "timeout": 210 }
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/bijwerken.sh", "timeout": 270 }
         ]
       }
     ]

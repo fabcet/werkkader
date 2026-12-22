@@ -101,7 +101,9 @@ Wat maar in één project geldt, komt in een eigen hook van dat project. De stre
 - `WERKPLEK_NAAM`: de naam in de app (standaard de mapnaam van het repo).
 - `WERKPLEK_CAPACITEIT`: hoeveel sessies tegelijk (standaard 4).
 
-Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en de plugins. Heeft de sessie eigen commits, dan blijft de worktree staan en werkt de hook alleen de catalogus en de plugins bij. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
+Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en de plugins, en als laatste de clone van werkkader. Heeft de sessie eigen commits, dan blijft de worktree staan en werkt de hook alleen de rest bij. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel, slaat hij de volgende stappen over en gaat de sessie door.
+
+De clone van werkkader is de map boven `core.hooksPath`: daaruit draaien de git-hooks. Staat ze op `main`, dan zet de hook ze op de laatste `origin/main`, alleen fast-forward en nooit met een reset, stash of force. Bestanden buiten git blijven staan. Staat ze op een andere branch, heeft ze eigen commits terwijl `origin/main` verder staat, of mislukt het ophalen of bijwerken, dan blijft ze zoals ze was. De ene regel noemt dan de reden en de commit van de clone. Zonder `core.hooksPath`, of als die niet naar een clone van werkkader wijst, slaat de hook deze stap stil over.
 
 ## Pagina
 
