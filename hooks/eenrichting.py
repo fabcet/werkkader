@@ -7,7 +7,8 @@ Grens: de hook leest de tekst van de opdracht. Een opdracht die zich verstopt (b
 samenstelt) komt erdoor. Hij vangt een vergissing, geen kwade wil.
 
 Wat maar in één project geldt (welke push mag, een eigen proxy), staat in een eigen hook van dat project. De
-strengste beslissing telt. Een les over de hook staat als comment bij de regel die eruit kwam.
+strengste beslissing telt. Zo'n hook mag zonder_tekst_heredoc en bestanden_met_tekst gebruiken; een test houdt ze vast.
+Een les over de hook staat als comment bij de regel die eruit kwam.
 
 Wie hem wijzigt: een hook in een project draait live uit de worktree van de sessie. Een fout erin weigert elke
 opdracht in de shell. Wijzig in kleine stappen, en herstel een fout met de editor van de agent. Een vals positief
@@ -74,14 +75,15 @@ VERIFIER_SCHRIJFT = re.compile(
 )
 
 # Koppelingen (MCP): verwijderen mag nergens. Naar diensten buiten het project mag alleen lezen.
+# Een naam met een streepje telt niet als lezen: het leeswoord vooraan zegt dan niet alles. Bij twijfel weigeren.
 WEIGER_MCP_NAAM = re.compile(r"__(delete\w*|archive_session)$")
 EXTERN = re.compile(r"^mcp__claude_ai_(Gmail|Google_Calendar|n8n|Canva)__")
-LEZEN = re.compile(r"__(get|list|search|read|fetch|find|query)[\w-]*$")
+LEZEN = re.compile(r"__(get|list|search|read|fetch|find|query)\w*$")
 
 
 def zonder_tekst_heredoc(opdracht: str) -> str:
-    """Haalt de tekst van een heredoc voor een ontvanger weg: data, geen opdracht. De hook van een project mag dit
-    ook gebruiken. Alleen bij een regel die TEKST_HEREDOC helemaal past; al de rest blijft staan. Wordt de tekst
+    """Haalt de tekst van een heredoc voor een ontvanger weg: data, geen opdracht.
+    Alleen bij een regel die TEKST_HEREDOC helemaal past; al de rest blijft staan. Wordt de tekst
     daarna toch uitgevoerd, of sluit de heredoc niet: bij twijfel de hele opdracht ongewijzigd."""
     uit, einde, doelen = [], None, []
     for regel in opdracht.split("\n"):

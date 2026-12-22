@@ -7,6 +7,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 
 import pytest
 
@@ -197,6 +198,7 @@ def test_wissen_in_de_map_laat_door(opdracht):
     "mcp__claude_ai_n8n__execute_workflow",
     "mcp__claude_ai_Google_Calendar__create_event",
     "mcp__claude_ai_Canva__export-design",
+    "mcp__claude_ai_Canva__get-and-delete",  # begint met een leeswoord: bij twijfel
 ])
 def test_koppeling_weigert(tool):
     assert beslis(tool, {}) == "weigert"
@@ -302,6 +304,17 @@ def test_een_andere_agent_mag_wijzigen():
     assert bash("git commit -am x", agent="bouwer") == "laat-door"
 
 
+# --- wat de hook van een project mag gebruiken: hernoemen of weghalen breekt die hook, en dan weigert hij alles
+
+
+def test_een_project_mag_deze_functies_gebruiken():
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import eenrichting as e; "
+            "print(e.zonder_tekst_heredoc(\"cat > a <<'E'\\ntekst\\nE\\nls\")); "
+            "print(e.bestanden_met_tekst('gh issue comment 5 --body-file b.md', '/werk'))")
+    r = subprocess.run([sys.executable, "-B", "-c", code, str(WERKKADER / "hooks")], capture_output=True, text=True)
+    assert r.stdout == "cat > a <<'E'\nls\n[PosixPath('/werk/b.md')]\n", r.stderr
+
+
 # --- faalt gesloten
 
 
@@ -333,3 +346,9 @@ def test_kapotte_hook_weigert(tmp_path):
 def test_de_plugin_ziet_elke_opdracht_en_elke_koppeling():
     [(matcher, _)] = startregels()
     assert matcher == "Bash|mcp__.*"
+
+
+def test_geen_eigen_tijdslimiet():
+    # Een hook die over tijd gaat, houdt de opdracht niet tegen: een korte limiet maakt hem dus zwakker.
+    hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+    assert all("timeout" not in r for h in hooks for r in h["hooks"])

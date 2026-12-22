@@ -91,7 +91,7 @@ De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks
 
 Bij twijfel weigert hij: ook zonder Python, bij een fout in de controle of als het bestand ontbreekt. Hij leest alleen de tekst van een opdracht: hij vangt een vergissing, geen kwade wil.
 
-Wat maar in één project geldt, komt in een eigen hook van dat project. De strengste beslissing telt. Een vals positief los je op in `hooks/eenrichting.py`, met een test erbij.
+Wat maar in één project geldt, komt in een eigen hook van dat project. De strengste beslissing telt. Een vaste afspraak: zet een verifier zijn oordeel met een script, dan heet dat `oordeel.sh <nummer> <oordeel>` en leest het de tekst op stdin. De hook leest die tekst dan niet als opdracht. Een vals positief los je op in `hooks/eenrichting.py`, met een test erbij.
 
 ## Werkplek
 
