@@ -88,6 +88,16 @@ De lijsten staan buiten git, per werkplek, in `~/.config/werkkader/woorden` (of 
 
 Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en de plugins. Heeft de sessie eigen commits, dan blijft de worktree staan en werkt de hook alleen de catalogus en de plugins bij. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
 
+## Pagina
+
+`scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. Een GitHub Action bouwt ze bij elke merge naar `main` en zet ze op <https://fabcet.github.io/werkkader/>.
+
+```sh
+uv run scripts/pagina.py            # schrijft _site/index.html, buiten git
+```
+
+Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit dat niet bestaat, stopt de bouw; de vorige pagina blijft dan online.
+
 ## Wijzigen
 
 Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Alleen de eigenaar aanvaardt en merget.
