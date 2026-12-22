@@ -56,7 +56,7 @@ WEIGER_BASH: tuple[tuple[str, str], ...] = (
 SLOT = "het slot op production, want alleen de eigenaar zet daar iets op"
 # Eén waarde achter een optie, met of zonder aanhalingstekens, of $(...) met spaties erin (git -C $(git rev-parse
 # --show-toplevel) push). De vormen overlappen niet: anders wordt zoeken traag.
-WAARDE = (r"""(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|\$\((?:[^()\n]|\([^()\n]*\))*\)|\$(?!\()|[^\s'"`;&|$])+""")
+WAARDE = (r"""(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|\$\((?:[^()\n]|\([^()\n]*\))*\)|\$(?!\()|\\[^\n]|[^\s'"`;&|$\\])+""")
 MET_WAARDE = r"(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env))\s"
 GIT = rf"""\bgit(?P<opties>(?:\s+(?:{MET_WAARDE}+{WAARDE}|(?!{MET_WAARDE})-{WAARDE}))*)"""
 GIT_PUSH = re.compile(GIT + r"""\s+push(?=[\s'"`)]|$)(?P<args>(?:[^|;&\n]|(?<=>)&|&(?=>))*)""", re.IGNORECASE)
@@ -66,11 +66,12 @@ ZONDER_GIT_HOOKS = re.compile(r"\bcore\.hookspath\b", re.IGNORECASE)
 # in het project zelf (.husky). Lezen mag. Een volledig pad of een variabele mag ook: zo zet een werkplek ze op het
 # werkkader, en een proef op een wegwerprepo. Les: een strengere regel weigerde zes echte proeven uit eerdere sessies.
 GIT_CONFIG = re.compile(GIT + r"\s+config(?P<args>\s[^|;&\n]*)", re.IGNORECASE)
-HOOKS_WEG = re.compile(r"\s(?:--)?unset(?:-all)?\s(?:.*\s)?['\"]?core\.hookspath\b"
-                       r"|\bcore\.hookspath['\"]?\s+(?!\d*[<>]|#)(?:(?!['\"]?[/~$])\S|['\"]?/dev/null|\S*\.git/hooks)", re.IGNORECASE)
+HOOKS_PATH = re.compile(r"\bcore\.hookspath\b['\"]?(?P<rest>.*)", re.IGNORECASE)
+CONFIG_WIST = re.compile(r"\s(?:--)?unset(?:-all)?(?=\s|$)", re.IGNORECASE)
+CONFIG_WIST_CORE = re.compile(r"\s(?:--)?remove-section\s+['\"]?core\b(?!\.)", re.IGNORECASE)
 NO_VERIFY = re.compile(r"\s['\"]?--no-veri\w*", re.IGNORECASE)
 GH_PRODUCTION = re.compile(r"\bgh\s+(?:repo\s+sync\b[^|;&\n]*\s(?:-b|--branch)|workflow\s+run\b[^|;&\n]*\s(?:-r|--ref))"
-                           r"[=\s]*['\"]?production(?![\w./-])", re.IGNORECASE)
+                           r"[=\s]*['\"]?(?:refs/heads/)?production(?![\w./-])", re.IGNORECASE)
 
 # Een regel met alleen een ontvanger van tekst, een heredoc met de begrenzer tussen aanhalingstekens en hoogstens
 # een omleiding naar een bestand (cat > bestand <<'EOF'). Dan voert de shell niets uit in de tekst: geen $(...),
@@ -117,7 +118,9 @@ API_WEG = re.compile(r"\b(?:delete|archive|transfer|merge)\w+", re.IGNORECASE)
 # Zet een tak op een andere commit, of laat GitHub later mergen. Welke tak het is, staat er vaak niet leesbaar in.
 API_TAK = re.compile(r"\b(?:updateRefs?|createCommitOnBranch|enablePullRequestAutoMerge|enqueuePullRequest)\b", re.IGNORECASE)
 API_MERGES = re.compile(r"\s['\"]?[^\s'\"=]+/merges\b", re.IGNORECASE)
-API_UPSTREAM = re.compile(r"/merge-upstream\b.*\bbranch=['\"]?production(?![\w./-])", re.IGNORECASE | re.DOTALL)
+# Werkt een tak bij, of start een workflow op een tak. De tak staat voor of achter het pad, of in een bestand.
+API_OP_TAK = re.compile(r"/(?:merge-upstream|dispatches)\b", re.IGNORECASE)
+API_PRODUCTION = re.compile(r"\b(?:branch|ref)=['\"]?(?:refs/heads/)?production(?![\w./-])|\s--input\b", re.IGNORECASE)
 API_MUTATIE_COMMENT = re.compile(r"\b(?:addComment|addPullRequestReview|addDiscussionComment)", re.IGNORECASE)
 # Bestanden die gh als tekst meestuurt: --body-file, -F, --input, veld=@bestand. -F met veld=waarde is geen bestand.
 # Zonder aanhalingstekens stopt het pad bij een teken van de shell. Ertussen hoort dat teken bij het pad: anders leest
@@ -256,6 +259,26 @@ def _rm_buiten(opdracht: str, zonder_tekst: str, sessie: str) -> bool:
     return False
 
 
+def _hooks_weg(args: str) -> bool:
+    """Zet deze git config de git-hooks uit? De eerste waarde achter core.hooksPath telt; zonder waarde is het lezen."""
+    if CONFIG_WIST_CORE.search(args):
+        return True
+    m = HOOKS_PATH.search(args)
+    if not m:
+        return False
+    if CONFIG_WIST.search(args):
+        return True
+    for woord in re.finditer(WAARDE, m["rest"]):
+        waarde = woord.group()
+        if re.match(r"\d*[<>]|[#)]", waarde):
+            return False
+        if waarde.startswith("-") or waarde == "\\":
+            continue
+        waarde = waarde.strip("'\"")
+        return not waarde.startswith(("/", "~", "$", "`")) or waarde.startswith("/dev/null") or ".git/hooks" in waarde
+    return False
+
+
 def _slot(opdracht: str) -> str:
     """Een push naar production, of een weg om de git-hooks over te slaan."""
     for m in GIT_PUSH.finditer(opdracht):
@@ -263,7 +286,7 @@ def _slot(opdracht: str) -> str:
             return SLOT
         if ZONDER_GIT_HOOKS.search(m["opties"]) or NO_VERIFY.search(m["args"]):
             return "een push die de git-hooks overslaat, want die bewaken main en production"
-    if any(HOOKS_WEG.search(m["args"]) for m in GIT_CONFIG.finditer(opdracht)):
+    if any(_hooks_weg(m["args"]) for m in GIT_CONFIG.finditer(opdracht)):
         return "de git-hooks uitzetten, want die bewaken main en production"
     return SLOT if GH_PRODUCTION.search(opdracht) else ""
 
@@ -293,8 +316,8 @@ def _api(opdracht: str) -> tuple[str, bool, bool]:
             reden = "een tak op GitHub verzetten of een merge klaarzetten"
         if API_MERGES.search(args) and "GET" not in methodes and ("POST" in methodes or API_VELD.search(args)):
             reden = "een tak mergen"
-        if API_UPSTREAM.search(args):
-            reden = "een tak bijwerken op production"
+        if API_OP_TAK.search(args) and API_PRODUCTION.search(args):
+            reden = "production bijwerken, of er een workflow op starten"
         comment |= bool(API_COMMENT.search(args) and API_TEKST.search(args) and "GET" not in methodes)
         comment |= mutatie and API_MUTATIE_COMMENT.search(args) is not None
         wijzigt |= mutatie or "POST" in methodes

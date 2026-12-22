@@ -757,6 +757,43 @@ def test_slot_na_de_eerste_keuring_laat_door(opdracht):
     assert bash(opdracht) == "laat-door"
 
 
+# Gevonden bij de tweede keuring van het slot.
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git config core.hooksPath \"$(git rev-parse --show-toplevel)/.git/hooks\"",
+    "git config core.hooksPath '/werk/een project/.git/hooks'",
+    "git config core.hooksPath /werk/een\\ project/.git/hooks",
+    "git config 'core.hooksPath' .husky",
+    "git config core.hooksPath --unset",
+    "git config core.hooksPath --local .husky",
+    "git config --global core.hooksPath \\\n  .husky",
+    "git config --remove-section core",
+    "bash -c 'git config core.hooksPath .husky'",
+    "gh api -X POST -f branch=production repos/iemand/x/merge-upstream",
+    "gh api repos/iemand/x/merge-upstream --input tak.json",
+    "gh api -f ref=production repos/iemand/x/actions/workflows/1/dispatches",
+    "gh workflow run uitrol.yml --ref refs/heads/production",
+    "git -C /werk/een\\ project push origin production",
+])
+def test_slot_na_de_tweede_keuring_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git config core.hooksPath --show-origin",
+    "git config --global core.hooksPath \\\n  /home/iemand/werkkader/hooks",
+    "h=$( git config core.hooksPath )",
+    "git config core.hooksPath # welke map",
+    "git config core.hooksPath '/werk/een project/werkkader/hooks'",
+    "bash -c 'git config core.hooksPath'",
+    "gh api -X POST -f branch=main repos/iemand/x/merge-upstream",
+    "gh api -f ref=tak repos/iemand/x/actions/workflows/1/dispatches",
+])
+def test_slot_na_de_tweede_keuring_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
 @pytest.mark.parametrize("tool, invoer, verwacht", [
     ("mcp__github__actions_list", {"method": "list_workflow_runs", "workflow_runs_filter": {"branch": "production"}}, "laat-door"),
     ("mcp__github__repository_ruleset_read", {"branch": "production"}, "laat-door"),
@@ -769,6 +806,7 @@ def test_slot_leeswoord_achteraan(tool, invoer, verwacht):
 
 
 @pytest.mark.parametrize("opdracht", ["git -C " + "$(" * 5000 + " push", "git" + " -C $(a b)" * 3000, "git config " * 4000,
+                                      "git config core.hooksPath" + " -x" * 8000,
                                       "git" + " -c a=b" * 4000, "git push " + "'a' " * 8000, "git " * 5000 + "push"])
 def test_het_slot_blijft_snel(opdracht):
     begin = time.monotonic()
