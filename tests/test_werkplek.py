@@ -215,6 +215,64 @@ def test_bijwerken_verplaatst_een_andere_branch_van_de_clone_niet(plek):
     assert plek.git(kloon, "symbolic-ref", "--short", "HEAD") == "voorstel"
 
 
+def toestand(plek, kloon):
+    """Alles van de clone wat niet mag veranderen: branches, waar HEAD staat, wijzigingen, stash en de controle."""
+    return [plek.git(kloon, "for-each-ref", "refs/heads"), (kloon / ".git" / "HEAD").read_text(encoding="utf-8"),
+            plek.git(kloon, "status", "--porcelain"), plek.git(kloon, "stash", "list"),
+            (kloon / "hooks" / "controle").read_text(encoding="utf-8")]
+
+
+def kloon_andere_branch(plek, kloon):
+    plek.git(kloon, "switch", "-q", "-c", "voorstel")
+
+
+def kloon_eigen_commit(plek, kloon):
+    """De bron staat al een commit verder, dus fast-forward kan niet meer."""
+    plek.git(kloon, "commit", "-q", "--allow-empty", "-m", "eigen werk")
+
+
+def kloon_fetch_faalt(plek, kloon):
+    plek.git(kloon, "remote", "set-url", "origin", str(plek.map / "bestaat-niet"))
+
+
+def kloon_merge_faalt(plek, kloon):
+    """Geen eigen commit, wel een wijziging die de merge zou overschrijven."""
+    (kloon / "hooks" / "controle").write_text("eigen wijziging\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("breek, reden", [
+    (kloon_andere_branch, "staat niet op main"),
+    (kloon_eigen_commit, "git merge --ff-only"),
+    (kloon_fetch_faalt, "git fetch"),
+    (kloon_merge_faalt, "git merge --ff-only"),
+], ids=lambda w: getattr(w, "__name__", ""))
+def test_bijwerken_meldt_in_een_regel_dat_de_clone_blijft_staan(plek, breek, reden):
+    _, kloon = kloon_van_werkkader(plek)
+    breek(plek, kloon)
+    voor = toestand(plek, kloon)
+    commit = plek.git(kloon, "rev-parse", "--short", "HEAD")
+    assert commit != plek.git(plek.repo, "rev-parse", "--short", "HEAD")
+
+    uit = bijwerken(plek)
+
+    assert (uit.returncode, uit.stderr) == (0, "")
+    assert uit.stdout == f"werkkader: clone {kloon} niet bijgewerkt ({reden}), de git-hooks draaien op {commit}\n"
+    assert toestand(plek, kloon) == voor
+    assert [r.split(": ", 1)[1] for r in plek.log()] == PLUGINS_BIJGEWERKT
+
+
+def test_bijwerken_meldt_een_clone_die_git_niet_kan_lezen(plek):
+    """Zoals bij een clone van een andere gebruiker: er is een .git, maar git weigert."""
+    _, kloon = kloon_van_werkkader(plek)
+    (kloon / ".git" / "HEAD").write_text("kapot\n", encoding="utf-8")
+
+    uit = bijwerken(plek)
+
+    assert (uit.returncode, uit.stderr) == (0, "")
+    assert uit.stdout == (f"werkkader: clone {kloon} niet bijgewerkt (git kan ze niet lezen), "
+                          "de git-hooks draaien op onbekend\n")
+
+
 def test_bijwerken_stasht_nooit_in_de_clone(plek):
     """Ook niet als de eigenaar merge.autoStash aanzette."""
     _, kloon = kloon_van_werkkader(plek)

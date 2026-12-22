@@ -22,6 +22,13 @@ stap() {
   exit 0
 }
 
+# kloon_blijft <reden>: de clone blijft zoals ze was. Noemt haar eigen commit, niet die van de sessie.
+kloon_blijft() {
+  commit=$(git -C "$kloon" rev-parse --short HEAD 2>/dev/null) || commit=onbekend
+  echo "werkkader: clone $kloon niet bijgewerkt ($1), de git-hooks draaien op $commit"
+  exit 0
+}
+
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || stap "map van de sessie" false
 stap "git fetch" git fetch origin
 # Exit 1: de sessie heeft eigen commits, normaal bij hervatten. Dan geen merge, wel de catalogus en de plugins.
@@ -40,8 +47,13 @@ hooks=$(git config --global --type=path core.hooksPath 2>/dev/null) || exit 0
 kloon=$(dirname "$hooks")
 grep -Eq '"name": *"werkkader"' "$kloon/.claude-plugin/plugin.json" 2>/dev/null || exit 0
 # Leeg betekent: de map is zelf de clone, geen submap van een ander repo.
-prefix=$(git -C "$kloon" rev-parse --show-prefix 2>/dev/null) && [ -z "$prefix" ] || exit 0
-[ "$(git -C "$kloon" symbolic-ref --short HEAD 2>/dev/null)" = main ] || exit 0
+prefix=$(git -C "$kloon" rev-parse --show-prefix 2>/dev/null) || {
+  [ -e "$kloon/.git" ] || exit 0
+  kloon_blijft "git kan ze niet lezen"
+}
+[ -z "$prefix" ] || exit 0
+[ "$(git -C "$kloon" symbolic-ref --short HEAD 2>/dev/null)" = main ] || kloon_blijft "staat niet op main"
+kort git -C "$kloon" fetch origin || kloon_blijft "git fetch"
 # --no-autostash: ook met merge.autoStash in de git-config wordt er nooit gestasht.
-kort git -C "$kloon" fetch origin && kort git -C "$kloon" merge --ff-only --no-autostash origin/main
+kort git -C "$kloon" merge --ff-only --no-autostash origin/main || kloon_blijft "git merge --ff-only"
 exit 0
