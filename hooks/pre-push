@@ -1,8 +1,13 @@
 #!/bin/sh
 # Pre-push van het werkkader, voor elke repo: weigert een push naar main (ook het wissen ervan).
 # Een repo waar dat wel mag, zet: git config werkkader.pushNaarMain true
+# Production is de echte site: daar zet alleen de eigenaar iets op, met een merge op GitHub. Zonder uitschakelaar.
 # Git geeft per ref een regel op stdin: <lokale ref> <lokale sha> <ref op de remote> <sha op de remote>
 while read -r _ _ doel _; do
+  if [ "$doel" = refs/heads/production ]; then
+    echo "pre-push: geen push naar production. Maak een PR van main naar production; de eigenaar merget." >&2
+    exit 1
+  fi
   [ "$doel" = refs/heads/main ] || continue
   [ "$(git config --type=bool --get werkkader.pushNaarMain)" = true ] && continue
   echo "pre-push: geen push naar main. Push een tak voorstel/... en maak een PR." >&2
