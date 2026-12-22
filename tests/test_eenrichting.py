@@ -310,9 +310,10 @@ def test_een_andere_agent_mag_wijzigen():
 def test_een_project_mag_deze_functies_gebruiken():
     code = ("import sys; sys.path.insert(0, sys.argv[1]); import eenrichting as e; "
             "print(e.zonder_tekst_heredoc(\"cat > a <<'E'\\ntekst\\nE\\nls\")); "
+            "print(e.voert_uit('sh a', []), e.voert_uit('./a', ['a']), e.voert_uit('ls a', ['a'])); "
             "print(e.bestanden_met_tekst('gh issue comment 5 --body-file b.md', '/werk'))")
     r = subprocess.run([sys.executable, "-B", "-c", code, str(WERKKADER / "hooks")], capture_output=True, text=True)
-    assert r.stdout == "cat > a <<'E'\nls\n[PosixPath('/werk/b.md')]\n", r.stderr
+    assert r.stdout == "cat > a <<'E'\nls\nTrue True False\n[PosixPath('/werk/b.md')]\n", r.stderr
 
 
 # --- faalt gesloten

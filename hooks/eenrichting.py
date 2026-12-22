@@ -7,7 +7,8 @@ Grens: de hook leest de tekst van de opdracht. Een opdracht die zich verstopt (b
 samenstelt) komt erdoor. Hij vangt een vergissing, geen kwade wil.
 
 Wat maar in één project geldt (welke push mag, een eigen proxy), staat in een eigen hook van dat project. De
-strengste beslissing telt. Zo'n hook mag zonder_tekst_heredoc en bestanden_met_tekst gebruiken; een test houdt ze vast.
+strengste beslissing telt. Zo'n hook mag zonder_tekst_heredoc, voert_uit en
+bestanden_met_tekst gebruiken; een test houdt ze vast.
 Een les over de hook staat als comment bij de regel die eruit kwam.
 
 Wie hem wijzigt: een hook in een project draait live uit de worktree van de sessie. Een fout erin weigert elke
@@ -81,6 +82,14 @@ EXTERN = re.compile(r"^mcp__claude_ai_(Gmail|Google_Calendar|n8n|Canva)__")
 LEZEN = re.compile(r"__(get|list|search|read|fetch|find|query)\w*$")
 
 
+def voert_uit(zonder: str, doelen: list[str]) -> bool:
+    """Voert de opdracht zonder de tekst toch iets uit: een interpreter, of een bestand waar de tekst in ging?"""
+    if UITVOERDER.search(zonder):
+        return True
+    namen = (re.escape(doel.removeprefix("./")) for doel in doelen)
+    return any(re.search(rf"(?:^|[;&|(])\s*(?:\./)?{naam}(?:\s|$|[;&|)])", zonder, re.MULTILINE) for naam in namen)
+
+
 def zonder_tekst_heredoc(opdracht: str) -> str:
     """Haalt de tekst van een heredoc voor een ontvanger weg: data, geen opdracht.
     Alleen bij een regel die TEKST_HEREDOC helemaal past; al de rest blijft staan. Wordt de tekst
@@ -97,13 +106,7 @@ def zonder_tekst_heredoc(opdracht: str) -> str:
             einde = m["einde"]
             doelen += [d for d in (m["doel1"], m["doel2"], m["doel3"]) if d]
     zonder = "\n".join(uit)
-    if einde is not None or UITVOERDER.search(zonder):
-        return opdracht
-    for doel in doelen:
-        naam = re.escape(doel.removeprefix("./"))
-        if re.search(rf"(?:^|[;&|(])\s*(?:\./)?{naam}(?:\s|$|[;&|)])", zonder, re.MULTILINE):
-            return opdracht
-    return zonder
+    return opdracht if einde is not None or voert_uit(zonder, doelen) else zonder
 
 
 def _rm_buiten(opdracht: str, sessie: str) -> bool:
