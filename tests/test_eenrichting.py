@@ -8,6 +8,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -461,6 +462,7 @@ def test_elke_vorm_van_een_comment_vraagt_het_merkteken(opdracht):
 
 @pytest.mark.parametrize("opdracht", [
     "gh pr review 1 --approve",
+    "gh api repos/iemand/x/issues -f title=x -f body='zie /comments'",  # een issue is geen comment
     "gh api repos/iemand/x/issues/1/comments --jq '.[].body'",
     "gh api repos/iemand/x/issues/1/comments | cut -d: -f 1",
 ])
@@ -500,3 +502,96 @@ def test_verifier_die_op_een_andere_manier_wijzigt_weigert(opdracht):
 ])
 def test_verifier_die_op_een_andere_manier_leest_laat_door(opdracht):
     assert bash(opdracht, agent="verifier") == "laat-door"
+
+
+# --- waar een opdracht begint en eindigt, en in welke map ze loopt: gevonden bij de tweede keuring
+
+
+@pytest.mark.parametrize("opdracht", [
+    "cd /home/iemand && rm -rf x",
+    "cd ~ && rm -rf x",
+    "cd && rm -rf x",
+    "cd .. && rm -rf x",
+    'cd "$HOME/a"; rm -rf x',
+    "cd /home/iemand\nrm -rf x",
+    "cd sub && cd ../.. && rm -rf x",
+    "pushd /home/iemand && rm -rf x",
+    "(cd /home/iemand && rm -rf x)",
+    "(cd /home/iemand && (ls) && rm -rf x)",
+    "bash -c 'cd /home/iemand && rm -rf x'",
+    "if true; then rm -rf /home/iemand/x; fi",
+    "trap 'rm -rf /home/iemand/x' EXIT",
+    "rm -rf \\\n  /home/iemand/x",
+    "git push \\\n  --force origin tak",
+    "gh pr close 1 -dc x",
+    "gh repo create x --public",
+    "gh repo deploy-key delete 1",
+    "gh project item-delete 1 --id x",
+    "gh codespace delete",
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\ntime ./x.sh",
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\nFOO=1 ./x.sh",
+    f"cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\n{SESSIE}/x.sh",
+])
+def test_map_en_einde_van_de_opdracht_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "T=$(mktemp -d)\ntrap 'rm -rf \"$T\"' EXIT\ncp /etc/hosts \"$T\"",
+    "grep -rn 'rm -rf' /werk/ander",
+    "git commit -m 'rm buiten /tmp weigeren'",
+    "git commit -m 'hook (rm buiten /tmp) strenger'",
+    "gh api repos/a/b\ncurl -X PUT localhost",
+    "rm -f x\ncat /etc/hosts",
+    "git push -u origin tak\nrm -f x",
+    "git push -u origin tak\ndate +%s",
+    "cd sub && rm -rf x",
+    "cd sub && ls && cd .. && rm -rf x",
+    f"cd {SESSIE} && rm -rf build",
+    "cd /tmp && rm -rf x",
+    'D=$(mktemp -d) && cd "$D" && rm -rf x',
+    "(cd /home/iemand && ls); rm -rf build",
+    "D=$(cd /home/iemand && pwd)\nrm -rf build",
+    "(cd /home/iemand && (ls; pwd)) && rm -rf build",
+    "cd /home/iemand && rm -rf /tmp/x",
+    "cd /home/iemand && git rm x",
+    "gh repo create x --private",
+])
+def test_map_en_einde_van_de_opdracht_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git checkout-index -f -a", "git merge-file a b c", "sed -E -i s/a/b/ x", "git branch -dr o/x",
+    "gh api repos/iemand/x/issues -ftitle=b",
+])
+def test_verifier_die_schrijft_weigert(opdracht):
+    assert bash(opdracht, agent="verifier") == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", ["git branch 2>/dev/null", "git clean -nd", "sed -n -E 's/i/x/p' x"])
+def test_verifier_die_leest_mag_ook_zo(opdracht):
+    assert bash(opdracht, agent="verifier") == "laat-door"
+
+
+@pytest.mark.parametrize("tool, verwacht", [
+    ("mcp__n8n__n8n_delete_workflow", "weigert"),
+    ("mcp__x__batch_delete", "weigert"),
+    ("mcp__x__list_deleted_items", "laat-door"),
+])
+def test_koppeling_met_verwijderen_verderop_in_de_naam(tool, verwacht):
+    assert beslis(tool, {}) == verwacht
+
+
+def test_pad_vast_achter_de_vlag(tmp_path):
+    (tmp_path / "met.md").write_text(f"{MERKTEKEN}\n", encoding="utf-8")
+    (tmp_path / "zonder.md").write_text("Op main.\n", encoding="utf-8")
+    assert bash("gh issue comment 1 -Fmet.md", cwd=str(tmp_path)) == "laat-door"
+    assert bash("gh issue comment 1 -Fzonder.md", cwd=str(tmp_path)) == "weigert"
+
+
+def test_een_lange_opdracht_blijft_snel():
+    # Een hook die over tijd gaat, houdt de opdracht niet tegen.
+    begin = time.monotonic()
+    assert bash("cd a && rm x\n" * 2000) == "laat-door"
+    assert time.monotonic() - begin < 10
