@@ -9,7 +9,7 @@ rijptijd haalt, de best practices voor "Herbekijken", de skills die een tool noe
 bestaande lessen (om te zien wat twee projecten delen). --maand 2026-11 haalt een gemiste maand in.
 
 De projecten met klanten staan buiten git, in ~/.config/werkkader/klantprojecten (of $WERKKADER_KLANTPROJECTEN), één
-per regel: `eigenaar/repo = een praktijk`. Rechts staat de bron zoals ze openbaar wordt. Zonder bestand zijn er geen.
+per regel: `eigenaar/repo = een praktijk`. Rechts staat de bron zoals ze in het werkkader komt. Zonder bestand zijn er geen.
 
 De vorm van de oordelen staat bovenaan leerlus.py. Is er een nieuwe basis, dan staat er ook "basis": wat er verandert
 en waar het botst met de eigen laag, in gewone woorden. Pusht alleen een nieuwe tak, nooit main. Exitcode 2 bij een fout.

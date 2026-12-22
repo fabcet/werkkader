@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 BRUSSEL = ZoneInfo("Europe/Brussels")
 VRAGEN = ("elders", "ervaring", "werkwijze")
 MERKTEKEN = "> *Door Claude, in een sessie.*"
-# Een les is openbaar: geen link en geen ticketnummer (besluit 126). Namen van repo's: zie openbaar().
+# Een les kan openbaar worden: geen link en geen ticketnummer (besluit 126). Namen van repo's: zie openbaar().
 VERWIJZING = re.compile(r"https?://|www\.|#\d|\b(?:issue|ticket|PR)\s+\d", re.IGNORECASE)
 HOOGSTENS = 500  # issues per project. Meer is een fout: anders valt er stil iets weg.
 LES = re.compile(r"^- \*\*(?P<titel>.+?)\*\* .*Bron: (?P<bron>[^.,#/]+), \d{4}-\d{2}\. "
@@ -189,7 +189,7 @@ def bevestig(les, vandaag):
 
 def openbaar(kandidaat, tekst):
     """Weigert een link, een ticketnummer en de naam van het repo. Een repo dat heet zoals een woord uit de bron
-    ("huis" en "het huis") mag wel: dat woord staat al openbaar."""
+    ("huis" en "het huis") mag wel: dat woord staat al in het werkkader."""
     eigenaar_en_repo, repo = kandidaat.repo.lower(), kandidaat.repo.split("/")[1].lower()
     if VERWIJZING.search(tekst) or eigenaar_en_repo in tekst.lower() \
             or (repo not in kandidaat.bron.lower() and re.search(rf"\b{re.escape(repo)}\b", tekst.lower())):
@@ -227,7 +227,7 @@ def slug(naam):
 
 
 def woordcontrole(tekst, repos):
-    """De tekst wordt openbaar. De lijsten van de git-hooks (hooks/woorden.sh), plus die van
+    """De tekst kan openbaar worden (besluit 134). De lijsten van de git-hooks (hooks/woorden.sh), plus die van
     elk project waar een les uit komt. Faalt gesloten, noemt geen woord."""
     lijsten = pathlib.Path(os.environ.get("WERKKADER_WOORDEN") or pathlib.Path.home() / ".config/werkkader/woorden")
     namen = ["werkkader", *sorted({repo.split("/")[1] for repo in repos})]

@@ -18,7 +18,7 @@ Wat de principes in de praktijk betekenen:
 
 ![Schema van links naar rechts: het repo werkkader, de plugin, het setup-script, de werkplek en de sessie. Onderaan het repo van het project, met zijn eigen AGENTS.md.](platen/onderdelen.svg)
 
-1. **Repo `werkkader`**: de enige bron. Voorlopig openbaar (103).
+1. **Repo `werkkader`**: de enige bron. Privé (134).
 2. **Plugin**: de verpakking van dit repo, zodat Claude Code het kan inladen. Het repo is een catalogus: de plugin `werkkader` zelf, de basis en `caveman`, de laatste twee vastgezet op één versie (81).
 3. **Setup-script**: zet een werkplek één keer klaar. Bijwerken gebeurt daarna bij de start van elke sessie (36).
 4. **Werkplek**: de afgeschermde plek waar de agent voor één werf werkt.
@@ -164,7 +164,7 @@ Een besluit is een aanname tot een test het bevestigt (51). De rooktest liep op 
 | 1 | Een eigen map voor git-hooks in een repo schakelt de gedeelde hook uit | geslaagd: het lek bestaat, daarom besluit 41 |
 | 2 | Een sessie in de cloud laadt de regels en skills van het repo, niet het globale bestand van een andere werkplek | geslaagd |
 | 3 | Uploads op het account komen in elke sessie in de cloud | geslaagd: daarom besluit 42 |
-| 4 | Een setup-script in de cloud kan het repo ophalen en de skills klaarzetten | **half**: openbaar lukt, privé niet, want er is geen login voor GitHub (103) |
+| 4 | Een setup-script in de cloud kan het repo ophalen en de skills klaarzetten | **half**: openbaar lukt, privé niet, want er is geen login voor GitHub. Een werkplek in de cloud krijgt daarom een sleutel (134) |
 | 5 | Een privé-repo werkt als catalogus op een eigen server | geslaagd |
 | 6 | Het sync-script vult de blokken en de hook waarschuwt bij een verschil | geslaagd |
 | 7 | Een werkplek neemt alleen een getekende uitgave over, en weigert er ook een met een vervangen voorbeeld van de handtekening | **open**: wacht op de eerste app die online staat (101) |
