@@ -22,5 +22,6 @@ Regels voor elk project. Uit `werkkader`, blok "alle". Niet hier aanpassen: een 
 - Einde: overschrijf `HANDOFF.md` in het repo (kort, met paden, zonder herhaling of sleutels), werk de README bij als het gedrag veranderde, en de issues.
 - Een ADR alleen als een beslissing moeilijk terug te draaien is, zonder context verrast en een echte afweging was. Mist één van de drie: geen ADR.
 - Afronden in git: commit op de eigen branch en rebase op `origin/main`. In een privé-repo mag je daarna rechtstreeks naar `main` pushen. In een openbare repo push je de branch en maak je een PR; alleen de eigenaar merget. Nooit force-push.
+- Rond af bij 150.000 tokens context en kom nooit boven 180.000: meet het, en draag over aan een verse sessie. Een groot ticket gaat in stukken. Voor beide: de skill `in-stukken`.
 - Elke werf heeft een eigen werkplek.
 - Caveman standaard aan: laad bij het begin van elke sessie de skill `caveman` en antwoord in die stijl, tot de eigenaar "stop caveman" of "normal mode" zegt. De taal blijft die van het project.

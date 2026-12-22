@@ -2,7 +2,7 @@
 
 Eén manier van werken voor elk project. De principes staan bovenaan de [`README.md`](../README.md), de besluiten met hun reden in [`besluiten.md`](besluiten.md), de woorden in [`GLOSSARY.md`](../GLOSSARY.md). Een getal tussen haakjes is een besluit.
 
-**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de drie signalen in de maandronde (71), de rijptijd van het werkkader zelf en de getekende uitgave.
+**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, de skill `in-stukken` met haar scripts, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de drie signalen in de maandronde (71), de rijptijd van het werkkader zelf en de getekende uitgave.
 
 ## Visie
 
@@ -84,7 +84,7 @@ Een agent heeft een geheugen dat vol raakt. Hoe voller, hoe makkelijker hij iets
 - **Raakt een agent vol**, dan schrijft hij in het logboek wat af is en wat rest, en gaat een verse agent verder (132).
 - **Verandert er na de laatste keuring nog iets aan het werk**, of raakt een ander voorstel dezelfde bestanden, dan wordt het geheel opnieuw gekeurd. Anders draaien alleen de tests opnieuw (133).
 
-Stand op 2026-12-22: de werkwijze is beslist en één keer getest, op een klein ticket. De skill `in-stukken` en de meting van het geheugen moeten nog gebouwd worden.
+Stand op 2026-12-22: de skill `in-stukken` beschrijft de stappen, en `scripts/context.py` meet het geheugen. De werkwijze is één keer getest, op een klein ticket. Bij het eerste echte grote ticket meten we opnieuw.
 
 ## Verifiëren en groeiend vertrouwen
 

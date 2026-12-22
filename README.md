@@ -144,6 +144,19 @@ uv run --no-project --python 3.12 python scripts/maandronde.py lijst        # el
 
 De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tweede dag van elke maand. De geplande taak van een oogst hoort in het project zelf.
 
+## Een groot ticket in stukken
+
+De skill `in-stukken` beschrijft de stappen (besluiten 131 tot 133). Ze steunt op twee scripts, die ook los bruikbaar zijn:
+
+```sh
+uv run --no-project --python 3.12 python scripts/context.py meten zelf      # hoe vol zit deze sessie of agent: OK, AFRONDEN of TE-VOL
+uv run --no-project --python 3.12 python scripts/context.py wachten <id>    # wacht tot een agent klaar is, de grens haalt of stilvalt
+uv run --no-project --python 3.12 python scripts/github.py issue comment <nummer> --tekst <bestand>
+```
+
+- `context.py` leest het verslag van Claude Code. De vorm daarvan ligt niet officieel vast (`skills/misloop/claude-code.md`): valt er niets te meten, dan zegt het dat, met exitcode 2.
+- `github.py` plaatst een issue, een comment of een PR pas na de woordcontrole over de tekst en de titel, met dezelfde lijsten als een commit. Lukt de controle niet of ontbreekt het merkteken, dan plaatst het niets. De hook van de plugin herkent dit script niet als `gh`: het kijkt het merkteken daarom zelf na.
+
 ## Pagina
 
 `scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. De GitHub Action `Pagina` zet ze online, maar dat lukt alleen als het repo openbaar is, en dat is het nu niet (besluit 134).
