@@ -548,6 +548,25 @@ def test_verifier_die_op_een_andere_manier_leest_laat_door(opdracht):
     "rm -rf /home/iemand/x 2>/dev/null",
     "rm -rf 2>/dev/null /home/iemand/x",
     "rm -rf /home/iemand/x>/dev/null",
+    # Wat de hook niet zeker kan lezen, blijft geweigerd: gevonden bij de keuring van deze uitzondering.
+    "cd ~ && rm -rf $(ls -A 2>/dev/null)",
+    "cd ~ && rm -rf $(<lijst) 2>/dev/null",
+    'cd ~ && rm -rf "$(ls "$D" 2>/dev/null)"',
+    "cd ~ && rm -rf `ls -A 2>/dev/null`",
+    "cd ~ && rm -rf >/dev/null 2>&1 x",
+    "cd ~ && rm -rf 2>&1 x",
+    "cd ~ && rm -rf &>/dev/null x",
+    "cd ~ && rm -rf 2>/dev/null >|/tmp/log x",
+    "cd ~ && rm -rf /tmp/y # tijdelijk \\\nrm -rf x",
+    "cd ~ && rm -rf $'a\\'b #c'",
+    "cd ~ && rm -rf 2>/dev/null > \"/tmp/a;b\" x",
+    "cd ~ && rm -rf 2>/dev/null /tmp/a\\;b x",
+    "cd ~ && rm -rf 2>/dev/null ${T:-/tmp/a;b} x",
+    "bash -c 'cd ~ && rm -rf 2>/dev/null '\"x\"",
+    'bash -c "cd ~ && rm -rf 2>/dev/null \\"x\\""',
+    "cd ~ && rm -rf 2>/dev/null \\ ",
+    "cd ~ && rm -rf 2>/dev/null ' $'a",
+    "cd ~ && rm -rf 2>/dev/null ';x'",
 ])
 def test_map_en_einde_van_de_opdracht_weigert(opdracht):
     assert bash(opdracht) == "weigert"
@@ -585,6 +604,11 @@ def test_map_en_einde_van_de_opdracht_weigert(opdracht):
     "bash -c 'cd /home/iemand && rm -f /tmp/x 2>/dev/null'",
     "cd /home/iemand && rm -f /tmp/x # opkuisen",
     "cd /home/iemand && rm -f /tmp/x 2>/dev/null # het's klaar",
+    "cd /home/iemand && rm -f /tmp/x # opkuisen (tijdelijk)",
+    'cd /home/iemand && rm -rf "${T}/x" 2>/dev/null',
+    "cd /home/iemand && rm -f \\\n  /tmp/x 2>/dev/null",
+    "(cd /home/iemand && rm -f /tmp/x 2>/dev/null)",
+    'bash -c "cd /home/iemand && rm -f /tmp/x >/dev/null 2>&1"',
 ])
 def test_map_en_einde_van_de_opdracht_laat_door(opdracht):
     assert bash(opdracht) == "laat-door"
@@ -624,3 +648,8 @@ def test_een_lange_opdracht_blijft_snel():
     begin = time.monotonic()
     assert bash("cd a && rm x\n" * 2000) == "laat-door"
     assert time.monotonic() - begin < 10
+
+
+@pytest.mark.parametrize("woord", [">/a", "$aaaaaaaa", "2>'x y'", '"/a"', "2>/dev/null"])
+def test_veel_omleidingen_achter_rm_blijven_snel(woord):
+    assert bash("cd ~ && rm -rf " + " ".join([woord] * 2000) + " x") == "weigert"
