@@ -21,7 +21,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 ## Mappen
 
 - `afspraken/`: harde regels, als blok in de `AGENTS.md` van elke repo. Altijd geladen, dus kort. `alle.md` voor elk project, `gehost.md` voor elk project dat online staat.
-- `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd".
+- `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd". De skill `best-practices` wijst per onderwerp het bestand aan: een nieuw bestand krijgt daar een regel.
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt.
 - `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en `hooks.json` met de hook van de plugin (zie Werkplek).
@@ -100,6 +100,6 @@ Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit da
 
 ## Wijzigen
 
-Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Alleen de eigenaar aanvaardt en merget.
+Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Een aparte sessie met verse context keurt het met de skill `verifieren` en zet haar oordeel op de PR. Daarna aanvaardt en merget alleen de eigenaar.
 
 Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Iedereen mag een issue openen; een agent voert alleen uit wat van de eigenaar komt (`AGENTS.md`).
