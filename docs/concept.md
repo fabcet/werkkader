@@ -79,10 +79,10 @@ Een agent heeft een geheugen dat vol raakt. Hoe voller, hoe makkelijker hij iets
 
 ![Schema: een klein ticket gaat naar één bouwer en één keurder. Een groot ticket gaat in stukken: de eigenaar keurt de verdeling goed, elk stuk wordt gebouwd en door een andere agent gekeurd, daarna wordt het geheel gekeurd en merget de eigenaar. Onderaan hetzelfde met een badkamer.](platen/in-stukken.svg)
 
-- **Wat de eigenaar doet:** ja zeggen tegen de verdeling, en op het einde mergen. Daartussen komt er alleen een vraag als de opdracht zelf verandert, of na drie afkeuringen van een stuk.
+- **Wat de eigenaar doet:** ja zeggen tegen de verdeling, en op het einde mergen. Daartussen komt er alleen een vraag als de opdracht zelf verandert, bij iets wat niet terug te draaien is, of na drie afkeuringen van een stuk.
 - **Een klein ticket** blijft bij één bouwer en één keurder. Elke extra agent leest eerst alle regels opnieuw, en dat loont niet voor klein werk.
 - **Raakt een agent vol**, dan schrijft hij in het logboek wat af is en wat rest, en gaat een verse agent verder (132).
-- **Verandert er na de laatste keuring nog iets**, dan wordt er opnieuw gekeurd of getest (133).
+- **Verandert er na de laatste keuring nog iets aan het werk**, of raakt een ander voorstel dezelfde bestanden, dan wordt het geheel opnieuw gekeurd. Anders draaien alleen de tests opnieuw (133).
 
 Stand op 2026-12-22: de werkwijze is beslist en één keer getest, op een klein ticket. De skill `in-stukken` en de meting van het geheugen moeten nog gebouwd worden.
 
