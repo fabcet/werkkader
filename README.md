@@ -83,8 +83,8 @@ De lijsten staan buiten git, per werkplek, in `~/.config/werkkader/woorden` (of 
 - `WERKPLEK_NAAM`: de naam in de app (standaard de mapnaam van het repo).
 - `WERKPLEK_CAPACITEIT`: hoeveel sessies tegelijk (standaard 4).
 
-Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en de plugins. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
+Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en de plugins. Heeft de sessie eigen commits, dan blijft de worktree staan en werkt de hook alleen de catalogus en de plugins bij. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
 
 ## Wijzigen
 
-Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>`), nooit rechtstreeks op `main`. Alleen de eigenaar aanvaardt en merget.
+Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Alleen de eigenaar aanvaardt en merget.
