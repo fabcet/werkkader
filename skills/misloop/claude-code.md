@@ -23,7 +23,7 @@ Eén JSON-object per regel. `type` zegt wat het is; de meeste andere types zijn 
 | `assistant`, blok `text` | wat de agent zei |
 | `assistant`, blok `tool_use` | een opdracht van de agent, met `name`, `input` en `id` |
 | `attachment` | context die het programma toevoegde, zoals de uitvoer van een hook |
-| `attachment` met `attachment.type` `queued_command` | een doorgegeven bericht, met de tekst in `prompt`. Met `forwardedIntent.source: "typed"` zijn het woorden van een mens, zoals een bijsturing; met `commandMode: "task-notification"` is het een melding van het programma |
+| `attachment` met `attachment.type` `queued_command` | een doorgegeven bericht, met de tekst in `prompt`. Met `forwardedIntent` is het achtergrond uit de sessie die deze agent startte, geen opdracht aan deze agent: bij `source: "typed"` woorden van een mens aan die sessie, bij `"unattributed"` staat de schrijver niet vast. Met `commandMode: "task-notification"` is het een melding van het programma. Zonder een van beide: kijk naar de regel zelf |
 
 In het verslag van een gestarte agent komt het eerste `user`-bericht van de agent die hem startte. `timestamp` is UTC: reken om naar Belgische tijd.
 
@@ -38,7 +38,9 @@ for nr, regel in enumerate(open(sys.argv[1], encoding="utf-8"), 1):
     d = json.loads(regel)
     bijlage = d.get("attachment") or {}
     if bijlage.get("type") == "queued_command":
-        print(nr, "tussendoor", json.dumps(bijlage.get("prompt"), ensure_ascii=False)[:200])
+        bron = (bijlage.get("forwardedIntent") or {}).get("source")
+        soort = f"achtergrond ({bron})" if bron else bijlage.get("commandMode") or "onbekend"
+        print(nr, "doorgegeven", soort, json.dumps(bijlage.get("prompt"), ensure_ascii=False)[:200])
     if d.get("type") not in ("user", "assistant"):
         continue
     inhoud = d["message"]["content"]
