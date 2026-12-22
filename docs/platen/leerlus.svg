@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520" role="img" aria-label="Schema van de leerlus. Bovenaan: in elk project noteert de agent een kandidaat-les, de oogst van een project zonder klanten bundelt de lessen elke week tot één voorstel op een eigen tak. Een project met klanten schrijft geen voorstel: de maandronde op de werkplek van het werkkader leest zijn lessen en maakt zelf een voorstel. Rechts: de eigenaar aanvaardt of weigert het voorstel en merget, en tekent vanaf de eerste app die online staat de uitgave. Onderaan: elke werkplek neemt de uitgave over bij de start van een sessie, en het volgende project start met meer kennis.">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <defs>
+    <marker id="pijll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <g font-family="system-ui,sans-serif" fill="#222">
+    <text x="460" y="30" text-anchor="middle" font-weight="bold" font-size="15">De leerlus: van een les in één project naar elk project</text>
+    <rect x="325" y="184" width="270" height="136" rx="10" fill="#f3e8fd" fill-opacity=".35" stroke="#7e3af2" stroke-dasharray="6 4"/>
+    <text x="460" y="178" text-anchor="middle" font-size="11" fill="#7e3af2">werkplek van het werkkader</text>
+    <rect x="40" y="60" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="40" y="60" width="6" height="96" fill="#1a56db"/>
+    <text x="56" y="86" font-weight="bold" font-size="13">1. Opmerken</text>
+    <text x="56" y="108" font-size="11" fill="#444">in elk project een kandidaat-les,</text>
+    <text x="56" y="126" font-size="11" fill="#444">met het label les: een correctie,</text>
+    <text x="56" y="144" font-size="11" fill="#444">een aanpak die faalt, onthoud dit</text>
+    <rect x="340" y="60" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="340" y="60" width="6" height="96" fill="#1a56db"/>
+    <text x="356" y="86" font-weight="bold" font-size="13">2. Oogst, elke week</text>
+    <text x="356" y="108" font-size="11" fill="#444">in één project zonder klanten:</text>
+    <text x="356" y="126" font-size="11" fill="#444">toets van drie vragen (63),</text>
+    <text x="356" y="144" font-size="11" fill="#444">bundelt tot één voorstel (89)</text>
+    <rect x="640" y="60" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="640" y="60" width="6" height="96" fill="#1a56db"/>
+    <text x="656" y="86" font-weight="bold" font-size="13">3. Voorstel op een eigen tak</text>
+    <text x="656" y="108" font-size="11" fill="#444">voorstel/&lt;project&gt;/2026-w52,</text>
+    <text x="656" y="126" font-size="11" fill="#444">nooit rechtstreeks op main</text>
+    <text x="656" y="144" font-size="11" fill="#444">(besluiten 88 en 93)</text>
+    <rect x="40" y="210" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="40" y="210" width="6" height="96" fill="#1a56db"/>
+    <text x="56" y="236" font-weight="bold" font-size="13">Project met klanten</text>
+    <text x="56" y="258" font-size="11" fill="#444">noteert ook kandidaat-lessen,</text>
+    <text x="56" y="276" font-size="11" fill="#444">maar schrijft geen voorstel:</text>
+    <text x="56" y="294" font-size="11" fill="#444">klantdata kan sturen (94)</text>
+    <rect x="340" y="210" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="340" y="210" width="6" height="96" fill="#1a56db"/>
+    <text x="356" y="236" font-weight="bold" font-size="13">Maandronde</text>
+    <text x="356" y="258" font-size="11" fill="#444">keurt lessen van projecten met klanten,</text>
+    <text x="356" y="276" font-size="11" fill="#444">zoekt lessen die twee projecten</text>
+    <text x="356" y="294" font-size="11" fill="#444">delen, nieuwe versie basis (99)</text>
+    <rect x="640" y="210" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="640" y="210" width="6" height="96" fill="#6f42c1"/>
+    <text x="656" y="236" font-weight="bold" font-size="13">4. Aanvaarden of weigeren</text>
+    <text x="656" y="258" font-size="11" fill="#444">de eigenaar leest het voorstel</text>
+    <text x="656" y="276" font-size="11" fill="#444">en merget naar main;</text>
+    <text x="656" y="294" font-size="11" fill="#444">de tak verdwijnt</text>
+    <rect x="640" y="360" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="640" y="360" width="6" height="96" fill="#6f42c1"/>
+    <text x="656" y="386" font-weight="bold" font-size="13">5. Getekende uitgave</text>
+    <text x="656" y="408" font-size="11" fill="#444">de eigenaar tekent een tag met de</text>
+    <text x="656" y="426" font-size="11" fill="#444">sleutel op de eigen computer, vanaf</text>
+    <text x="656" y="444" font-size="11" fill="#444">de eerste app online (101)</text>
+    <rect x="40" y="360" width="240" height="96" rx="6" fill="#fff" stroke="#bbb"/><rect x="40" y="360" width="6" height="96" fill="#1a56db"/>
+    <text x="56" y="386" font-weight="bold" font-size="13">6. Overnemen</text>
+    <text x="56" y="408" font-size="11" fill="#444">elke werkplek, bij elke sessie;</text>
+    <text x="56" y="426" font-size="11" fill="#444">zonder geldige handtekening:</text>
+    <text x="56" y="444" font-size="11" fill="#444">overgeslagen, één waarschuwing</text>
+    <line x1="282" y1="108" x2="336" y2="108" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <line x1="582" y1="108" x2="636" y2="108" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <line x1="282" y1="258" x2="336" y2="258" stroke="#555" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#pijll)"/>
+    <text x="309" y="244" text-anchor="middle" font-size="10" fill="#555">leest</text>
+    <line x1="582" y1="226" x2="676" y2="160" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <line x1="760" y1="158" x2="760" y2="206" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <line x1="760" y1="308" x2="760" y2="356" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <line x1="638" y1="408" x2="284" y2="408" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <text x="460" y="398" text-anchor="middle" font-size="11" fill="#555">nieuwe versie bij de start van een sessie</text>
+    <text x="460" y="426" text-anchor="middle" font-size="11" fill="#555">tot de eerste app online: kanarie en rijptijd (116)</text>
+    <path d="M40,440 H24 V108 H36" fill="none" stroke="#555" stroke-width="2" marker-end="url(#pijll)"/>
+    <text x="14" y="300" font-size="11" fill="#555" transform="rotate(-90 14 300)" text-anchor="middle">het volgende project start met meer kennis</text>
+    <rect x="40" y="484" width="14" height="14" fill="#1a56db"/><text x="60" y="496" font-size="12">de agent doet het</text>
+    <rect x="200" y="484" width="14" height="14" fill="#6f42c1"/><text x="220" y="496" font-size="12">de eigenaar doet het</text>
+    <line x1="370" y1="491" x2="410" y2="491" stroke="#555" stroke-width="2" stroke-dasharray="5 4"/><text x="418" y="496" font-size="12">leest, schrijft niet</text>
+  </g>
+</svg>
