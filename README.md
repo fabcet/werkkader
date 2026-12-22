@@ -147,7 +147,7 @@ De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tw
 De skill `in-stukken` beschrijft de stappen (besluiten 131 tot 133). Ze steunt op twee scripts, die ook los bruikbaar zijn:
 
 ```sh
-uv run --no-project --python 3.12 python scripts/context.py meten zelf      # hoe vol zit deze sessie: OK, AFRONDEN of TE-VOL
+uv run --no-project --python 3.12 python scripts/context.py meten zelf      # hoe vol zit deze sessie of agent: OK, AFRONDEN of TE-VOL
 uv run --no-project --python 3.12 python scripts/context.py wachten <id>    # wacht tot een agent klaar is, de grens haalt of stilvalt
 uv run --no-project --python 3.12 python scripts/github.py issue comment <nummer> --tekst <bestand>
 ```

@@ -23,8 +23,8 @@ def tekst(t="iets"):
     return {"type": "text", "text": t}
 
 
-def opdracht(id_="t1", naam="Bash"):
-    return {"type": "tool_use", "id": id_, "name": naam, "input": {}}
+def opdracht(id_="t1", naam="Bash", **invoer):
+    return {"type": "tool_use", "id": id_, "name": naam, "input": invoer}
 
 
 def uitvoer(id_="t1", t="ok", **meer):
@@ -91,10 +91,48 @@ def test_niets_te_meten_is_een_fout_en_geen_ok(verslag, tmp_path):
         assert uit.returncode == 2 and uit.stdout == "" and "niet gemeten" in uit.stderr
 
 
+METEN = opdracht("z1", command="uv run python scripts/context.py meten zelf")
+
+
+@pytest.fixture
+def sessie(tmp_path):
+    """Een sessie met agents, zoals op schijf. In elk van hen is CLAUDE_CODE_SESSION_ID het id van de sessie."""
+    map_ = tmp_path / "projects" / "-werk-iets"
+
+    def maak(hoofd, **agents):
+        (map_ / "s1" / "subagents").mkdir(parents=True)
+        for pad, regels in [("s1", hoofd), *((f"s1/subagents/agent-{n}", r) for n, r in agents.items())]:
+            (map_ / f"{pad}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in regels))
+        return draai("meten", "zelf", CLAUDE_CONFIG_DIR=str(tmp_path), CLAUDE_CODE_SESSION_ID="s1")
+    return maak
+
+
+def test_zelf_in_een_agent_is_de_agent_en_niet_de_sessie_erboven(sessie):
+    uit = sessie([beurt("a", 185_000, opdracht(naam="Agent"))],
+                 a1=[beurt("a", 9000, METEN), uitvoer("z1"), beurt("b", 97_000, METEN | {"id": "z2"})],
+                 a2=[beurt("a", 5000, METEN), uitvoer("z1"), beurt("b", 6000, tekst(), stop="end_turn")])
+
+    assert uit.stdout == "OK agent-a1 hoogste=97000 som=106000 beurten=2\n"
+
+
+def test_zelf_in_een_sessie_met_agents_is_de_sessie(sessie):
+    uit = sessie([beurt("a", 160_000, METEN)], a1=[beurt("a", 5000, opdracht(command="ls"))])
+
+    assert uit.stdout.startswith("AFRONDEN s1 hoogste=160000 ")
+
+
+@pytest.mark.parametrize("a1,a2", [(METEN, METEN), (opdracht(command="ls"), opdracht(command="ls"))],
+                         ids=["twee tegelijk", "niemand"])
+def test_zelf_is_een_fout_als_niet_zeker_is_wie_het_vraagt(sessie, a1, a2):
+    uit = sessie([beurt("a", 2000)], a1=[beurt("a", 3000, a1)], a2=[beurt("a", 4000, a2)])
+
+    assert uit.returncode == 2 and uit.stdout == "" and "niet zeker" in uit.stderr
+
+
 def test_vindt_een_agent_en_de_eigen_sessie_op_id(tmp_path):
     map_ = tmp_path / "projects" / "-werk-iets"
     (map_ / "sessie-1" / "subagents").mkdir(parents=True)
-    (map_ / "sessie-1.jsonl").write_text(json.dumps(beurt("a", 2000)) + "\n")
+    (map_ / "sessie-1.jsonl").write_text(json.dumps(beurt("a", 2000, METEN)) + "\n")
     (map_ / "sessie-1" / "subagents" / "agent-a1b2.jsonl").write_text(json.dumps(beurt("a", 3000)) + "\n")
     env = {"CLAUDE_CONFIG_DIR": str(tmp_path), "CLAUDE_CODE_SESSION_ID": "sessie-1"}
 

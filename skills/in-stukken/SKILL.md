@@ -32,7 +32,7 @@ Je verdeelt, volgt op en houdt het logboek bij. Bouwen en keuren doen anderen.
 4. **Laat het stuk keuren** door een andere verse agent, met de skill `verifieren`. Geef hem het nummer van het stuk, de commits en de map, en niets van wat de bouwer vertelde. Volg hem op dezelfde manier. Het oordeel staat op het sub-issue.
    - Goedgekeurd: noteer het stuk als af.
    - Afgekeurd: een bouwer krijgt het oordeel en herstelt, daarna keurt een verse keurder. Tel de afkeuringen per stuk in het logboek. Bij de derde stop je en beslist de eigenaar.
-5. **Meet jezelf** met `context.py meten zelf`, na elk stuk. Je hebt de zwaarste context van allemaal. Staat er nog een stuk open en zit je boven 100.000, draag dan nu al over: tussen twee stukken is dat het goedkoopst.
+5. **Meet jezelf** met `context.py meten zelf`, na elk stuk, letterlijk zo en in de voorgrond. Zegt het "niet zeker", draai het dan opnieuw als eigen opdracht. Je hebt de zwaarste context van allemaal. Staat er nog een stuk open en zit je boven 100.000, draag dan nu al over: tussen twee stukken is dat het goedkoopst.
 6. **Herhaal** 2 tot 5 tot elk stuk af is.
 7. **Rond af in git.** Werk `HANDOFF.md` en, waar nodig, de README bij. Haal de laatste hoofdbranch op, verwerk ze zoals `AGENTS.md` zegt, draai alle tests, push en maak de PR met `github.py pr create`.
 8. **Laat het geheel keuren** door een verse agent met de skill `verifieren`, tegen "Klaar als" van het hele ticket. Dit vindt wat tussen de stukken misloopt. Zijn oordeel staat op de PR. Afgekeurd: herstel en keur opnieuw zoals bij een stuk.

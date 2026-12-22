@@ -4,7 +4,8 @@
     context.py meten <wie>...              één regel per verslag
     context.py wachten <wie> [--gemeld]    wacht tot er iets te doen is, dan één regel
 
-<wie> is `zelf` (deze sessie), het id van een sessie of agent, of het pad van een verslag.
+<wie> is `zelf` (de sessie of agent die dit script start), het id van een sessie of agent, of het pad van een verslag.
+Schrijf `meten zelf` letterlijk in de opdracht en draai ze in de voorgrond: daaraan herkent het script je eigen verslag.
 
 De regel begint met een woord:
   meten    OK, AFRONDEN (vanaf 150.000) of TE-VOL (vanaf 180.000)
@@ -24,6 +25,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 
@@ -32,6 +34,7 @@ MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
 # Een agent in de achtergrond eindigt meestal hiermee, en niet met end_turn.
 TERUGGAVE = "SubagentHandback"
+ZELF = re.compile(r"\b(?:meten|wachten)\b[^\n]*\bzelf\b")
 
 
 class Fout(Exception):
@@ -44,6 +47,7 @@ def zoek(wie: str) -> pathlib.Path:
         wie = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
         if not wie:
             raise Fout("het id van deze sessie is niet gekend: geef het pad van het verslag")
+        wie = eigen(wie)
     if "/" in wie or "." in wie:
         return pathlib.Path(wie)
     thuis = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude")
@@ -104,6 +108,35 @@ def einde(regels: list[dict]) -> str | None:
                   for b in _blokken(d, "tool_use") if b.get("name") == TERUGGAVE}
     gelukt = [b for b in _blokken(laatste, "tool_result") if b.get("tool_use_id") in teruggaven and not b.get("is_error")]
     return "KLAAR" if gelukt else None
+
+
+def vraagt_zelf(regels: list[dict]) -> bool:
+    """Loopt in de laatste beurt van dit verslag een opdracht die `zelf` vraagt, nog zonder uitvoer?"""
+    gesprek = [d for d in regels if d.get("type") in ("user", "assistant") and isinstance(d.get("message"), dict)]
+    laatste = next((d["message"].get("id") for d in reversed(gesprek) if d["type"] == "assistant"), None)
+    klaar = {b.get("tool_use_id") for d in gesprek if d["type"] == "user" for b in _blokken(d, "tool_result")}
+    return any(b.get("id") not in klaar and ZELF.search(str((b.get("input") or {}).get("command", "")))
+               for d in gesprek if d["type"] == "assistant" and d["message"].get("id") == laatste
+               for b in _blokken(d, "tool_use"))
+
+
+def eigen(sessie: str) -> str:
+    """Het id van wie dit script start. Een agent krijgt in zijn omgeving het id van de sessie boven hem, dus dat id
+    alleen volstaat niet. Zonder agents is het de sessie; anders wie nu `zelf` vraagt. Niet zeker: een fout."""
+    hoofd = zoek(sessie)
+    # Een verslag kan ook in de map remote-control van de sessie staan: zoek de agents vanaf het project.
+    project = next((p for p in hoofd.parents if p.parent.name == "projects"), hoofd.parent)
+    agents = {p.stem.removeprefix("agent-") for p in (project / sessie).rglob("agent-*.jsonl")}
+    if not agents:
+        return sessie
+    for poging in range(6):
+        if poging:
+            time.sleep(0.5)
+        vragers = [w for w in (sessie, *sorted(agents)) if vraagt_zelf(lees(zoek(w)))]
+        if len(vragers) == 1:
+            return vragers[0]
+    raise Fout("niet zeker welk verslag van jou is: draai `context.py meten zelf` letterlijk en in de voorgrond, "
+               "of geef je eigen id")
 
 
 def stand(hoogste: int, args) -> str:
