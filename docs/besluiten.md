@@ -152,3 +152,7 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Een sessie die misliep
 
 - **129.** Een eigen skill `misloop` zoekt uit waarom een sessie misliep, voor `retro` een verbetering voorstelt. Reden: `retro` vraagt niet wat er misging en eist geen bewijs per oorzaak, en een verklaring uit het geheugen geeft een verkeerde les. De basis blijft zoals ze is (besluit 61), en een afspraak zou altijd geladen zijn. Het idee komt uit `diagnosing-superpowers` van Superpowers (besluit 83); er is geen tekst overgenomen. (2026-12-22)
+
+## Wat niet terug te draaien is
+
+- **130.** De regel over wat niet terug te draaien is, wordt afgedwongen door een hook in de plugin `werkkader`, voor elk project. Hij faalt gesloten. Wat maar in één project geldt, zoals welke push mag, staat in een eigen hook van dat project. Reden: tot nu steunde de regel buiten het huis alleen op tekst. (2026-12-22)
