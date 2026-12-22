@@ -227,7 +227,7 @@ def slug(naam):
 
 
 def woordcontrole(tekst, repos):
-    """De tekst kan openbaar worden (besluit 134). De lijsten van de git-hooks (hooks/woorden.sh), plus die van
+    """De tekst wordt openbaar (besluit 142). De lijsten van de git-hooks (hooks/woorden.sh), plus die van
     elk project waar een les uit komt. Faalt gesloten, noemt geen woord."""
     lijsten = pathlib.Path(os.environ.get("WERKKADER_WOORDEN") or pathlib.Path.home() / ".config/werkkader/woorden")
     namen = ["werkkader", *sorted({repo.split("/")[1] for repo in repos})]

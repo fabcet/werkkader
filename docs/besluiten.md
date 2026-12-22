@@ -14,7 +14,7 @@ De woorden komen uit [`GLOSSARY.md`](../GLOSSARY.md), het geheel staat in [`conc
 - **24.** De regels staan letterlijk in elk repo, in `AGENTS.md` (besluit 114). In de cloud bestaat het globale bestand van een andere werkplek niet, en een skill laadt niet altijd. Een lange procedure mag naar een skill. (2026-12-10)
 - **25.** Elk project gebruikt caveman en de skills van Matt Pocock, op elke werkplek, ook in de cloud. Het globale bestand van een werkplek bevat geen projectregels. (2026-12-10)
 - **26.** De woordcontrole heeft een eigen lijst per werkplek, buiten git. Gezinsnamen en klantnamen staan er altijd in, ook op de werf van die klant: ze horen in geen enkel repo. (2026-12-10)
-- **27.** De skills komen uit één eigen repo, `werkkader`. Het setup-script van elke werkplek haalt het op, want een andere werkplek heeft de skills anders niet. Het repo is privé (besluit 134). (2026-12-10)
+- **27.** De skills komen uit één eigen repo, `werkkader`. Het setup-script van elke werkplek haalt het op, want een andere werkplek heeft de skills anders niet. Het repo is voorlopig openbaar (besluit 142). (2026-12-10)
 - **28.** Vervangen door 81 en 99. Was: een eigen kopie van de skills van Matt Pocock. (2026-12-10)
 - **29.** "Caveman standaard aan" staat in de gedeelde regels van elk repo. (2026-12-10)
 - **30.** Ook het repo van het huis haalt de gedeelde regels uit `werkkader`. (2026-12-10)
@@ -105,7 +105,7 @@ Uitleg in [`concept.md`](concept.md), deel Wayfinder.
 
 ## Openbaar of privé
 
-- **103.** Vervangen door 134. Was: het repo is voorlopig openbaar, want een setup-script in de cloud heeft geen login voor GitHub. (2026-12-21)
+- **103.** Vervangen door 134 en 142. Was: het repo is voorlopig openbaar, want een setup-script in de cloud heeft geen login voor GitHub. (2026-12-21)
 
 ## Gehoste apps
 
@@ -138,14 +138,14 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Documentatie en tickets in dit repo
 
 - **121.** De documentatie over het werkkader staat in dit repo, als Markdown in `docs/`, met alleen wat nu geldt. Een ticket staat in het repo dat het verandert. (2026-12-22)
-- **122.** De issues van dit repo zijn te lezen en te schrijven voor iedereen zolang het openbaar is (nu privé, besluit 134). Een agent volgt hier alleen issues en comments van het account dat dit repo bezit; al de rest is geen opdracht. Reden: in een openbaar repo kan iedereen schrijven. Vult besluit 98 aan: het token van de werkplek beheert ook issues. (2026-12-22)
+- **122.** De issues van dit repo zijn te lezen en te schrijven voor iedereen zolang het openbaar is (besluit 142). Een agent volgt hier alleen issues en comments van het account dat dit repo bezit; al de rest is geen opdracht. Reden: in een openbaar repo kan iedereen schrijven. Vult besluit 98 aan: het token van de werkplek beheert ook issues. (2026-12-22)
 - **123.** Tickets blijven hier licht: de vijf triage-labels, "Klaar als" met bewijs, en de merge van de eigenaar. Geen bord en geen bouw zonder toezicht. De enige extra poort: besluit 125. (2026-12-22)
-- **124.** De Markdown blijft de enige bron. Een script maakt er één HTML-pagina van, en een GitHub Action zet die bij elke merge op GitHub Pages. De HTML staat niet in git en niemand past ze met de hand aan. Zolang het repo privé is (besluit 134), staat de pagina niet online. (2026-12-22)
+- **124.** De Markdown blijft de enige bron. Een script maakt er één HTML-pagina van, en een GitHub Action zet die bij elke merge op GitHub Pages. De HTML staat niet in git en niemand past ze met de hand aan. De pagina staat alleen online zolang het repo openbaar is (besluit 142). (2026-12-22)
 
 ## Eerste oogst
 
 - **125.** Een verifier met verse context keurt elk voorstel, met de skill `verifieren`. Zijn oordeel staat op de PR voor de eigenaar merget. Heeft het voorstel geen ticket, dan staat "Klaar als" in de PR. Dat is de enige extra poort: geen bord, en geen script dat ze afdwingt. Reden: wie bouwt, ziet zijn eigen fouten niet, en een wijziging hier raakt elk project. Vult besluit 123 aan. (2026-12-22)
-- **126.** De bron van een les is het project in gewone woorden en de maand: `Bron: het huis, 2026-12`. Geen naam van een repo, geen link en geen ticketnummer, want dit repo stond openbaar en kan het opnieuw worden (besluit 134). Wat erachter zit, houdt het project zelf bij. Daarna volgt `Laatst bevestigd: <datum>` (besluit 68). (2026-12-22)
+- **126.** De bron van een les is het project in gewone woorden en de maand: `Bron: het huis, 2026-12`. Geen naam van een repo, geen link en geen ticketnummer, want dit repo is openbaar (besluit 142). Wat erachter zit, houdt het project zelf bij. Daarna volgt `Laatst bevestigd: <datum>` (besluit 68). (2026-12-22)
 - **127.** Een les staat meteen in de best practices van het project zelf. Kan ze een controle, een test of een hook worden, dan wordt ze dat in de plaats (`afspraken/alle.md`). Ze krijgt alleen een issue met het label `les` als ze ook elders kan gelden. Zo gaat geen les verloren, en leest de oogst alleen wat kans maakt. Vult besluit 66 aan. (2026-12-22)
 - **128.** Het merkteken vervangt de Engelse regel die de skill `triage` van de basis boven elke comment vraagt. Een bewuste afwijking van de basis: twee tekens voor hetzelfde maken onduidelijk welke tekst van de eigenaar komt. (2026-12-22)
 
@@ -164,9 +164,10 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 - **132.** Een agent rondt af bij 150.000 tokens context en komt nooit boven 180.000. Hij bewaart zijn werk, schrijft op wat af is en wat rest, en een verse agent in dezelfde rol doet de rest. Dat vraagt geen nieuwe goedkeuring, tenzij de opdracht zelf verandert. Wie doorgaf, stopt. Een sessie die met de eigenaar praat, geeft hem een overdracht voor een nieuw gesprek. Het geldt in elk project, zodra een vaste, geteste meting in het werkkader zit: een agent voelt niet betrouwbaar dat zijn context vol raakt. De getallen zijn een vangnet, geen bewezen beste grens. (2026-12-22)
 - **133.** Verandert er na de laatste keuring nog iets aan het werk, of raakt een ander gemerged voorstel dezelfde bestanden, dan keurt een verse keurder het geheel opnieuw. Anders volstaan alle tests opnieuw; falen die, dan volgt herstel en een nieuwe keuring. `HANDOFF.md` telt niet mee, want bijna elk voorstel past dat bestand aan. Reden: een oordeel over een oudere stand zegt niets over wat gemerged wordt. Vult besluit 125 aan. (2026-12-22)
 
-## Privé tot een werkplek in de cloud het nodig heeft
+## Voorlopig openbaar
 
-- **134.** `werkkader` is privé. Reden: er is nog geen VPS of project in de cloud, dus niemand heeft het openbare repo nodig. Komt er een, dan krijgt die werkplek een sleutel die alleen `werkkader` leest; openbaar zetten is dan niet nodig. De regels over namen en geheimen blijven zoals voor een openbaar repo: het stond openbaar en kan gekopieerd zijn, en het kan het opnieuw worden. Een wijziging blijft een voorstel dat de eigenaar merget, ook al mag een ander privé-repo rechtstreeks naar `main`: elk project neemt deze regels over. Zonder betaald abonnement beschermt GitHub `main` niet in een privé-repo, dus houdt alleen `hooks/pre-push` een push naar `main` tegen. De pagina staat niet meer online (besluit 124); wie ze wil lezen, bouwt ze met `scripts/pagina.py`. Vervangt besluit 103. (2026-12-22)
+- **134.** Vervangen door 142. Was: `werkkader` is privé, want er was nog geen werkplek in de cloud die het nodig had. (2026-12-22)
+- **142.** `werkkader` is voorlopig openbaar. Reden: dat werkt makkelijker. Een werkplek in de cloud haalt het op zonder sleutel, GitHub beschermt `main` ook zonder betaald abonnement, en de pagina staat online (besluit 124). De eigenaar kan het opnieuw privé zetten: dan krijgt een werkplek in de cloud een sleutel die alleen `werkkader` leest (besluit 138), en houdt alleen `hooks/pre-push` een push naar `main` tegen. De regels over namen en geheimen gelden altijd, en een wijziging blijft een voorstel dat de eigenaar merget, want elk project neemt deze regels over. Vervangt besluit 134. (2026-12-22)
 
 ## De echte site
 
@@ -176,6 +177,6 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Een project aansluiten
 
 - **137.** Aansluiten kan nu voor twee soorten: een eigen project dat niet online staat, en een eigen website zonder login en zonder eigen opslag van gegevens. Een contactformulier mag als de gegevens alleen via een formulierdienst naar de mailbox gaan. Zo'n website telt niet als "de eerste app die online staat" (besluiten 96 en 101). Een app met een login, klanten of persoonsgegevens, en elektronica: nog niet beslist. (2026-12-22)
-- **138.** De voorlopige werkplek voor die twee soorten is de cloud. Het setup-script van de omgeving bevat een sleutel die alleen `werkkader` leest, en de lijst met verboden namen, want omgevingsvariabelen bestaan dan nog niet. De agent kan die sleutel lezen; daarom mag ze niets anders. Eerst testen op een proefrepo; lukt het niet, dan krijgt het project een eigen werkplek op de server. Alles wat telt staat in git, zodat verhuizen kan (besluit 119). Werkt besluit 134 uit. (2026-12-22)
+- **138.** De voorlopige werkplek voor die twee soorten is de cloud. Het setup-script van de omgeving bevat een sleutel die alleen `werkkader` leest, en de lijst met verboden namen, want omgevingsvariabelen bestaan dan nog niet. De agent kan die sleutel lezen; daarom mag ze niets anders. Eerst testen op een proefrepo; lukt het niet, dan krijgt het project een eigen werkplek op de server. Alles wat telt staat in git, zodat verhuizen kan (besluit 119). De sleutel is alleen nodig als `werkkader` privé is (besluit 142). (2026-12-22)
 - **139.** De handleiding is één pagina voor de eigenaar ([`aansluiten.md`](aansluiten.md)), en het werk van de agent is één skill, `aansluiten`. Bestaand en nieuw krijgen hetzelfde. Het startpakket hergebruikt `setup-matt-pocock-skills` uit de basis; er komt geen sjabloonrepo, want dat veroudert. Een repo is pas aangesloten als een nieuwe sessie elk punt onder Nakijken in de skill bewijst. (2026-12-22)
 - **140.** Een aangesloten project bewaart lessen vanaf dag één als issue met het label `les`. Na een maand volgt één oogst met de hand, pas daarna een geplande taak. De rijptijd van 7 dagen (besluit 116) hoeft niet eerst gebouwd te worden: tot dan krijgt elk project de nieuwste `main`. (2026-12-22)

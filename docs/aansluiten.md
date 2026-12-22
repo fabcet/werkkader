@@ -14,9 +14,9 @@ Voor de eigenaar. Wat hier staat, doe jij; al de rest doet de agent met de skill
 | Een app met een login, klanten, of een eigen database met persoonsgegevens | nee, nog niet beslist hoe |
 | Elektronica | nee, nog niet beslist hoe |
 
-## 2. Eén keer: een sleutel die alleen het werkkader leest
+## 2. Alleen als het werkkader privé is: een sleutel die het leest
 
-Het werkkader is privé. Een werkplek in de cloud heeft daarom een eigen sleutel nodig (besluiten 134 en 138).
+**Het werkkader is nu openbaar (besluit 142): sla dit deel over.** Zet je het ooit privé, dan heeft elke werkplek in de cloud een sleutel nodig (besluit 138). Maak ze dan zo:
 
 1. Open op GitHub [een nieuwe sleutel maken](https://github.com/settings/personal-access-tokens/new).
 2. Naam: `werkkader lezen`. Kies een vervaldatum en zet ze in je agenda.
@@ -41,7 +41,7 @@ Is ze vervallen, dan zegt een nieuwe sessie `werkkader: NIET klaar`. Maak dan ee
 WERKKADER_BIJWERKEN=1
 ```
 
-**Setup script.** Vul de sleutel in, en de namen die nergens mogen staan: gezinsleden, klanten, je adres.
+**Setup script.** Vul de namen in die nergens mogen staan: gezinsleden, klanten, je adres. De regel met `VUL HIER DE SLEUTEL IN` laat je staan zolang het werkkader openbaar is; met een sleutel uit deel 2 vul je ze daar in.
 
 ```bash
 #!/bin/bash

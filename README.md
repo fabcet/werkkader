@@ -16,7 +16,7 @@ Waarom en hoe: [`docs/concept.md`](docs/concept.md). De metafoor van de metser: 
 8. **Pas waterdicht als het getest is.** Een besluit is een aanname tot een test het bevestigt.
 9. **Vertrouwen wordt verdiend.** Wie bouwt, keurt zijn eigen werk niet.
 
-Geen namen en geen geheimen in deze repo: ze is nu privé, maar stond openbaar en kan het opnieuw worden (besluit 134).
+Geen namen en geen geheimen in deze repo: ze is voorlopig openbaar (besluit 142).
 
 ## Mappen
 
@@ -146,7 +146,7 @@ De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tw
 
 ## Pagina
 
-`scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. De GitHub Action `Pagina` zet ze online, maar dat lukt alleen als het repo openbaar is, en dat is het nu niet (besluit 134).
+`scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. De GitHub Action `Pagina` zet ze online, en dat lukt alleen zolang het repo openbaar is (besluit 142).
 
 ```sh
 uv run scripts/pagina.py            # schrijft _site/index.html, buiten git
@@ -158,4 +158,4 @@ Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit da
 
 Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>`, `voorstel/maandronde/<jaar>-<maand>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Een aparte sessie met verse context keurt het met de skill `verifieren` en zet haar oordeel op de PR. Daarna aanvaardt en merget alleen de eigenaar.
 
-Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Een agent voert alleen uit wat van de eigenaar komt, ook als het repo opnieuw openbaar wordt en iedereen een issue kan openen (`AGENTS.md`).
+Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Een agent voert alleen uit wat van de eigenaar komt, ook al kan iedereen een issue openen zolang het repo openbaar is (`AGENTS.md`).
