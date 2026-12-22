@@ -45,7 +45,7 @@ De woorden komen uit [`GLOSSARY.md`](../GLOSSARY.md), het geheel staat in [`conc
 
 - **54.** Eén ticket per sessie, met een eigen worktree en branch, zodat sessies elkaar niet in de weg zitten. Nooit force-push. Hoe je afrondt, staat in `afspraken/alle.md`. (2026-12-10)
 - **55.** Twee sessies werken alleen tegelijk aan één repo als hun tickets geen bestanden delen. Anders wacht het ene ticket op het andere, zodat een conflict niet pas bij het mergen bovenkomt. (2026-12-10)
-- **56.** Meerdere agents binnen één taak alleen voor zoeken en nakijken, niet om samen code te schrijven: dat kost veel meer tokens en geeft voor code meestal hetzelfde resultaat. Geen agent teams zolang die experimenteel zijn. (2026-12-10)
+- **56.** Meerdere agents binnen één taak alleen voor zoeken en nakijken, niet om samen code te schrijven: dat kost veel meer tokens en geeft voor code meestal hetzelfde resultaat. Geen agent teams zolang die experimenteel zijn. Uitzondering voor een groot ticket: besluit 131. (2026-12-10)
 
 ## Het tweede brein
 
@@ -156,3 +156,9 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Wat niet terug te draaien is
 
 - **130.** De regel over wat niet terug te draaien is, wordt afgedwongen door een hook in de plugin `werkkader`, voor elk project. Hij faalt gesloten. Wat maar in één project geldt, zoals welke push mag, staat in een eigen hook van dat project. Reden: tot nu steunde de regel buiten het huis alleen op tekst. (2026-12-22)
+
+## Een groot ticket in stukken
+
+- **131.** Een groot ticket verloopt in stukken, na elkaar, elk met een verse bouwer en een andere keurder, en op het einde een keuring van het geheel. Groot is een ticket met minstens twee delen die apart te keuren zijn én dat niet ruim in één sessie past. De eigenaar keurt de verdeling goed voor het bouwen begint. De sessie die met de eigenaar praat, start een verse hoofdsessie, en die bouwt zelf niet. Een klein ticket blijft bij één bouwer en één keurder. Reden: elke bouwer begint fris, en een fout komt boven voor het volgende stuk erop verder bouwt. Het stappenplan komt in een eigen skill `in-stukken`, want `implement-spec` van de basis laat bouwers waar mogelijk tegelijk werken en keurt pas op het einde. De test van de werkwijze liep één keer, op een klein ticket, en toont niet dat dit beter of goedkoper is. Daarom meten we opnieuw bij het eerste echte grote ticket. Uitzondering op besluit 56. (2026-12-22)
+- **132.** Een agent rondt af bij 150.000 tokens context en komt nooit boven 180.000. Hij bewaart zijn werk, schrijft op wat af is en wat rest, en een verse agent in dezelfde rol doet de rest. Dat vraagt geen nieuwe goedkeuring, tenzij de opdracht zelf verandert. Wie doorgaf, stopt. Een sessie die met de eigenaar praat, geeft hem een overdracht voor een nieuw gesprek. Het geldt in elk project, zodra een vaste, geteste meting in het werkkader zit: een agent voelt niet betrouwbaar dat zijn context vol raakt. De getallen zijn een vangnet, geen bewezen beste grens. (2026-12-22)
+- **133.** Verandert er na de laatste keuring nog iets aan het werk, of raakt een ander gemerged voorstel dezelfde bestanden, dan keurt een verse keurder het geheel opnieuw. Anders volstaan alle tests opnieuw; falen die, dan volgt herstel en een nieuwe keuring. `HANDOFF.md` telt niet mee, want bijna elk voorstel past dat bestand aan. Reden: een oordeel over een oudere stand zegt niets over wat gemerged wordt. Vult besluit 125 aan. (2026-12-22)
