@@ -126,6 +126,123 @@ def test_bijwerken_mislukt_geeft_een_regel_en_exit_0(plek, breek, faalt, reden):
     assert uit.stdout == f"werkkader: bijwerken mislukt ({reden}), deze sessie werkt met {commit}\n"
 
 
+def kloon_van_werkkader(plek):
+    """Een clone van een nep-werkkader die een commit achterloopt, met core.hooksPath erop."""
+    bron, kloon = plek.map / "werkkader-bron", plek.map / "kloon van werkkader"
+    plek.git(plek.map, "init", "-q", "-b", "main", bron.name)
+    (bron / ".claude-plugin").mkdir()
+    (bron / ".claude-plugin" / "plugin.json").write_text('{ "name": "werkkader" }\n', encoding="utf-8")
+    (bron / "hooks").mkdir()
+    (bron / "hooks" / "controle").write_text("oud\n", encoding="utf-8")
+    plek.git(bron, "add", ".")
+    plek.git(bron, "commit", "-q", "-m", "een")
+    plek.git(plek.map, "clone", "-q", bron.name, kloon.name)
+    (bron / "hooks" / "controle").write_text("nieuw\n", encoding="utf-8")
+    plek.git(bron, "commit", "-q", "-am", "twee")
+    plek.git(plek.map, "config", "--global", "core.hooksPath", str(kloon / "hooks"))
+    return bron, kloon
+
+
+@pytest.mark.parametrize("sessie", ["ander-repo", "worktree-van-de-clone"])
+def test_bijwerken_zet_de_clone_van_werkkader_op_origin_main(plek, sessie):
+    bron, kloon = kloon_van_werkkader(plek)
+    werk = kloon / ".claude" / "worktrees" / "werk"
+    plek.git(kloon, "worktree", "add", "-q", "-b", "werk", str(werk))
+    (kloon / "los").write_text("buiten git\n", encoding="utf-8")
+
+    uit = bijwerken(plek, **({"CLAUDE_PROJECT_DIR": str(werk)} if sessie == "worktree-van-de-clone" else {}))
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+    assert plek.git(kloon, "rev-parse", "main") == plek.git(bron, "rev-parse", "main")
+    assert plek.git(kloon, "symbolic-ref", "--short", "HEAD") == "main"
+    assert (kloon / "hooks" / "controle").read_text(encoding="utf-8") == "nieuw\n"
+    assert (kloon / "los").read_text(encoding="utf-8") == "buiten git\n"
+    assert [r.split(": ", 1)[1] for r in plek.log()] == PLUGINS_BIJGEWERKT
+
+
+@pytest.mark.parametrize("submap, naam", [("", "iets-anders"), ("kopie/", "werkkader")],
+                         ids=["ander-repo", "kopie-in-ander-repo"])
+def test_bijwerken_laat_een_ander_repo_achter_hookspath_met_rust(plek, submap, naam):
+    bron, kloon = kloon_van_werkkader(plek)
+    plek.git(bron, "rm", "-q", ".claude-plugin/plugin.json")
+    plugin = bron / submap / ".claude-plugin"
+    plugin.mkdir(parents=True, exist_ok=True)
+    (plugin / "plugin.json").write_text(f'{{ "name": "{naam}" }}\n', encoding="utf-8")
+    (bron / submap / "hooks").mkdir(exist_ok=True)
+    (bron / submap / "hooks" / "controle").write_text("van dit repo\n", encoding="utf-8")
+    plek.git(bron, "add", ".")
+    plek.git(bron, "commit", "-q", "-m", "geen werkkader")
+    plek.git(kloon, "pull", "-q", "--ff-only")
+    plek.git(plek.map, "config", "--global", "core.hooksPath", str(kloon / submap / "hooks"))
+    voor = plek.git(kloon, "rev-parse", "HEAD")
+    plek.git(bron, "commit", "-q", "--allow-empty", "-m", "verder")
+
+    uit = bijwerken(plek)
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+    assert plek.git(kloon, "rev-parse", "HEAD") == voor
+    assert plek.git(kloon, "rev-parse", "origin/main") == voor
+    assert [r.split(": ", 1)[1] for r in plek.log()] == PLUGINS_BIJGEWERKT
+
+
+@pytest.mark.parametrize("geval", ["niet-gezet", "map-bestaat-niet", "kopie-zonder-git"])
+def test_bijwerken_zonder_clone_van_werkkader_geeft_geen_uitvoer(plek, geval):
+    kopie = plek.map / "kopie"
+    if geval != "niet-gezet":
+        plek.git(plek.map, "config", "--global", "core.hooksPath", str(kopie / "hooks"))
+    if geval == "kopie-zonder-git":
+        (kopie / "hooks").mkdir(parents=True)
+        (kopie / ".claude-plugin").mkdir()
+        (kopie / ".claude-plugin" / "plugin.json").write_text('{ "name": "werkkader" }\n', encoding="utf-8")
+    plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
+
+    uit = bijwerken(plek)
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+    assert plek.git(plek.repo, "rev-parse", "HEAD") == plek.git(plek.map / "bron", "rev-parse", "HEAD")
+    assert [r.split(": ", 1)[1] for r in plek.log()] == PLUGINS_BIJGEWERKT
+
+
+def test_bijwerken_verplaatst_een_andere_branch_van_de_clone_niet(plek):
+    _, kloon = kloon_van_werkkader(plek)
+    plek.git(kloon, "switch", "-q", "-c", "voorstel")
+    voor = plek.git(kloon, "rev-parse", "HEAD")
+
+    uit = bijwerken(plek)
+
+    assert uit.returncode == 0
+    assert plek.git(kloon, "rev-parse", "voorstel", "main").split() == [voor, voor]
+    assert plek.git(kloon, "symbolic-ref", "--short", "HEAD") == "voorstel"
+
+
+def test_bijwerken_stasht_nooit_in_de_clone(plek):
+    """Ook niet als de eigenaar merge.autoStash aanzette."""
+    _, kloon = kloon_van_werkkader(plek)
+    plek.git(plek.map, "config", "--global", "merge.autoStash", "true")
+    voor = plek.git(kloon, "rev-parse", "HEAD")
+    (kloon / "hooks" / "controle").write_text("eigen wijziging\n", encoding="utf-8")
+
+    uit = bijwerken(plek)
+
+    assert uit.returncode == 0
+    assert plek.git(kloon, "rev-parse", "HEAD") == voor
+    assert (kloon / "hooks" / "controle").read_text(encoding="utf-8") == "eigen wijziging\n"
+    assert plek.git(kloon, "stash", "list") == ""
+
+
+def test_de_timeout_van_de_hook_is_groter_dan_alle_stappen_samen(plek):
+    """Een nep-timeout noteert hoelang elke stap hoogstens mag duren; alle stappen lopen."""
+    kloon_van_werkkader(plek)
+    script(plek.map / "bin" / "timeout", 'echo "$1" >> "$NEP_LOG.timeout"; shift; exec "$@"\n')
+    hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+    bijwerken(plek)
+
+    stappen = [int(r) for r in (plek.map / "log.timeout").read_text(encoding="utf-8").split()]
+    assert len(stappen) == 8
+    assert hooks["SessionStart"][0]["hooks"][0]["timeout"] > sum(stappen)
+
+
 def test_de_plugin_start_bijwerken_bij_het_begin_van_een_sessie():
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
