@@ -13,6 +13,8 @@ import pytest
 
 WERKKADER = pathlib.Path(__file__).resolve().parent.parent
 SESSIE = "/werk/project/.claude/worktrees/w"
+# Elke tool die een opdracht in de shell uitvoert, met de opdracht in het veld "command".
+SHELL_TOOLS = ("Bash", "Monitor", "PowerShell")
 
 
 def startregels():
@@ -43,7 +45,10 @@ def beslis(tool, invoer, agent=None, cwd=SESSIE):
 
 
 def bash(opdracht, agent=None, cwd=SESSIE):
-    return beslis("Bash", {"command": opdracht}, agent, cwd)
+    """De beslissing over een opdracht in de shell. Elke tool die ze uitvoert, moet dezelfde krijgen."""
+    per_tool = {tool: beslis(tool, {"command": opdracht}, agent, cwd) for tool in SHELL_TOOLS}
+    assert len(set(per_tool.values())) == 1, per_tool
+    return per_tool["Bash"]
 
 
 # --- verwijderen, publiceren en geheimen op GitHub
@@ -256,6 +261,37 @@ def test_comment_uit_een_bestand_wordt_gelezen(tmp_path):
     assert comment("bestaat-niet.md") == "weigert"  # onleesbaar: bij twijfel
 
 
+@pytest.mark.parametrize("vorm", [
+    "gh issue comment 1 --body-file {} ; echo ok",
+    "gh issue comment 1 --body-file {}; echo ok",
+    "gh issue comment 1 --body-file {}&& echo ok",
+    "gh issue comment 1 -F {}|cat",
+    "gh issue comment 1 --body-file {}>/dev/null",
+    "gh issue comment 1 --body-file {}</dev/null",
+    "(gh issue comment 1 --body-file {})",
+    "gh issue comment 1 --body-file '{}'; echo ok",
+    'gh issue comment 1 --body-file "{}"&& echo ok',
+    "gh pr comment 1 --input {}; echo ok",
+    "gh pr comment 1 -F body=@{}; echo ok",
+    "gh pr comment 1 -F 'body=@{}'; echo ok",
+    "gh pr comment 1 -F body=@'{}'; echo ok",
+])
+def test_een_teken_van_de_shell_hoort_niet_bij_het_pad(tmp_path, vorm):
+    (tmp_path / "zonder.md").write_text("Op main.\n", encoding="utf-8")
+    (tmp_path / "met.md").write_text(f"Op main.\n\n{MERKTEKEN}\n", encoding="utf-8")
+    assert bash(vorm.format("met.md"), cwd=str(tmp_path)) == "laat-door"
+    assert bash(vorm.format("zonder.md"), cwd=str(tmp_path)) == "weigert"
+
+
+@pytest.mark.parametrize("vorm", ["--body-file 'k;x.md'", "--body-file 'k;a=b.md'", '--body-file "k&x.md"', "-F 'body=@k;x.md'", '-F body=@"k)x.md"'])
+def test_tussen_aanhalingstekens_hoort_het_teken_wel_bij_het_pad(tmp_path, vorm):
+    # Anders leest de hook k, een ander bestand dan gh verstuurt.
+    (tmp_path / "k").write_text(f"{MERKTEKEN}\n", encoding="utf-8")
+    for naam in ("k;x.md", "k&x.md", "k)x.md"):
+        (tmp_path / naam).write_text("Op main.\n", encoding="utf-8")
+    assert bash(f"gh issue comment 1 {vorm}", cwd=str(tmp_path)) == "weigert"
+
+
 # --- de verifier wijzigt niets
 
 
@@ -319,7 +355,8 @@ def test_een_project_mag_deze_functies_gebruiken():
 # --- faalt gesloten
 
 
-@pytest.mark.parametrize("invoer", ["geen json", "", "[]", '{"tool_name": "Bash", "tool_input": {"command": 5}}'])
+@pytest.mark.parametrize("invoer", ["geen json", "", "[]", '{"tool_name": "Bash", "tool_input": {"command": 5}}',
+                                    '{"tool_name": "Monitor", "tool_input": {"command": 5}}'])
 def test_onleesbare_invoer_weigert(invoer):
     r = start(invoer)
     assert r.returncode == 2 or '"deny"' in r.stdout
@@ -346,7 +383,12 @@ def test_kapotte_hook_weigert(tmp_path):
 
 def test_de_plugin_ziet_elke_opdracht_en_elke_koppeling():
     [(matcher, _)] = startregels()
-    assert matcher == "Bash|mcp__.*"
+    assert matcher == "Bash|Monitor|PowerShell|mcp__.*"
+    assert set(SHELL_TOOLS) <= set(matcher.split("|"))
+
+
+def test_monitor_op_een_websocket_laat_door():
+    assert beslis("Monitor", {"ws": {"url": "wss://voorbeeld.test/stroom"}, "description": "x"}) == "laat-door"
 
 
 def test_geen_eigen_tijdslimiet():

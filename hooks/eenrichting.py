@@ -23,6 +23,10 @@ import re
 import sys
 from pathlib import Path
 
+# De tools die een opdracht in de shell uitvoeren, telkens in het veld "command". Zet een nieuwe ook in de matcher van
+# hooks.json. Code Mode (REPL) hoort er niet bij: de tools die zijn code aanroept, komen elk apart langs de hook.
+SHELL_TOOLS = ("Bash", "Monitor", "PowerShell")
+
 # (patroon, reden). Gezocht in de hele opdracht, hoofdletters tellen niet.
 WEIGER_BASH: tuple[tuple[str, str], ...] = (
     (r"\bgh\s+issue\s+(delete|transfer)\b", "een issue verwijderen of verhuizen"),
@@ -61,7 +65,11 @@ RM = re.compile(r"(^|[;&|]\s*|\s)rm\s+([^;&|]*)")
 MERKTEKEN = re.compile(r"^[ \t]*(>[ \t]*)?\*[^*\n]*\bdoor Claude\b[^*\n]*\*[ \t\"'`)]*$", re.IGNORECASE | re.MULTILINE)
 GH_COMMENT = re.compile(r"\bgh\s+(issue|pr)\s+(comment\b|close\b[^|;&\n]*\s(-c|--comment)\b)", re.IGNORECASE)
 # Bestanden die gh als tekst meestuurt: --body-file, -F, --input, veld=@bestand. -F met veld=waarde is geen bestand.
-GH_BESTAND = re.compile(r"(?:--body-file|\s-F|--input)\s+['\"]?([^\s'\"=]+)(?=[\s'\"]|$)|=@['\"]?([^\s'\"]+)")
+# Zonder aanhalingstekens stopt het pad bij een teken van de shell. Ertussen hoort dat teken bij het pad: anders leest
+# de hook een ander bestand dan gh verstuurt.
+GH_BESTAND = re.compile(
+    r"""(?:--body-file|\s-F|--input)\s+(?:'([^'=]+)'|"([^"=]+)"|([^\s'"=;&|<>)]+)(?=[\s'";&|<>)]|$))"""
+    r"""|'[^\s'"=]*=@([^']+)'|"[^\s'"=]*=@([^"]+)"|=@(?:'([^']+)'|"([^"]+)"|([^\s'";&|<>)]+))""")
 
 # De verifier oordeelt en wijzigt niets. Dit telt voor een agent met de naam "verifier", ook uit een plugin
 # ("werkkader:verifier"). Les: lezen moet hij wel kunnen, dus geen git merge-base, git tag --list of gh pr view.
@@ -127,7 +135,7 @@ def _rm_buiten(opdracht: str, sessie: str) -> bool:
 def bestanden_met_tekst(opdracht: str, sessie: str) -> list[Path]:
     """De bestanden die gh als tekst meestuurt. Een hook leest ze voor de opdracht loopt: een bestand dat dezelfde
     opdracht nog moet schrijven, bestaat dan nog niet. Schrijf het in een aparte opdracht."""
-    return [Path(sessie or ".", m.group(1) or m.group(2)) for m in GH_BESTAND.finditer(opdracht)]
+    return [Path(sessie or ".", m.group(m.lastindex)) for m in GH_BESTAND.finditer(opdracht)]
 
 
 def _zonder_merkteken(opdracht: str, sessie: str) -> bool:
@@ -171,7 +179,8 @@ def beslis_bash(opdracht: str, sessie: str, agent: str) -> str:
 def beslis(data: dict) -> str:
     """De reden om te weigeren, of leeg."""
     tool = data.get("tool_name") or ""
-    if tool == "Bash":
+    if tool in SHELL_TOOLS:
+        # Monitor op een WebSocket heeft geen opdracht.
         opdracht = (data.get("tool_input") or {}).get("command", "")
         if not isinstance(opdracht, str):
             return "onleesbare opdracht"

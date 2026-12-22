@@ -93,6 +93,8 @@ Bij twijfel weigert hij: ook zonder Python, bij een fout in de controle of als h
 
 Wat maar in één project geldt, komt in een eigen hook van dat project. De strengste beslissing telt. Een vaste afspraak: zet een verifier zijn oordeel met een script, dan heet dat `oordeel.sh <nummer> <oordeel>` en leest het de tekst op stdin. De hook leest die tekst dan niet als opdracht. Een vals positief los je op in `hooks/eenrichting.py`, met een test erbij.
 
+Een agent voert een opdracht in de shell niet alleen met `Bash` uit, maar ook met `Monitor` en `PowerShell`. Zet ze alle drie in de `matcher` van de eigen hook, `Bash|Monitor|PowerShell`, en laat het script ze alle drie nakijken: de opdracht staat telkens in `tool_input.command`. `Monitor` op een WebSocket heeft geen `command` en mag door.
+
 ## Werkplek
 
 `scripts/werkplek-start.sh` start een werkplek: het installeert de plugins die ontbreken, zet `core.hooksPath` en start Remote Control vanuit het repo. Zonder `~/.werkplek-klaar` of zonder `.git` in het repo meldt het `werkplek: setup niet klaar` en wacht het.
