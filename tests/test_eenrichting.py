@@ -707,7 +707,124 @@ def test_slot_op_production_koppeling_laat_door(tool, invoer):
     assert beslis(tool, invoer) == "laat-door"
 
 
-@pytest.mark.parametrize("opdracht", ["git" + " -c a=b" * 4000, "git push " + "'a' " * 8000, "git " * 5000 + "push"])
+# Gevonden bij de eerste keuring van het slot.
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git -C $(git rev-parse --show-toplevel) push origin HEAD:production",
+    "git -C $(git rev-parse --show-toplevel) push --no-verify origin HEAD:production",
+    "git -C \"$(git rev-parse --show-toplevel)\" push origin production",
+    "git -C `git rev-parse --show-toplevel` push origin production",
+    "git -C $(dirname $(git rev-parse --git-dir)) push origin production",
+    "git -c a=$(cat x y) push origin production",
+    "git -C $MAP push origin production",
+    # Een instelling blijft gelden voor elke push erna, ook zonder push in dezelfde opdracht.
+    "git config core.hooksPath .git/hooks",
+    "git config core.hooksPath .git/hooks; git push -u origin HEAD",
+    "git config --global core.hooksPath ''",
+    "git config --local core.hookspath /dev/null",
+    "git config set core.hooksPath hooks",
+    "git config core.hooksPath \"$PWD/.git/hooks\"",
+    "git config core.hooksPath \"\"",
+    "git -C /werk/project config core.hooksPath .husky",
+    "git config --unset core.hooksPath && git push",
+    "git config --global --unset-all core.hooksPath",
+    "git config unset core.hooksPath",
+    "gh api repos/iemand/x/merge-upstream -f branch=production",
+    "gh workflow run uitrol.yml --ref production",
+    "gh workflow run uitrol.yml -r production",
+])
+def test_slot_na_de_eerste_keuring_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git config --global core.hooksPath /home/iemand/werkkader/hooks",
+    "git config --global core.hooksPath \"$HOME/werkkader/hooks\"",
+    "git -C \"$proef\" config core.hooksPath \"$(git config --get core.hooksPath)\"",
+    "git config core.hooksPath /tmp/kopie/hooks",
+    "git config core.hooksPath",
+    "git config --get core.hooksPath",
+    "git config --show-origin --get core.hooksPath || true",
+    "git config core.hooksPath 2>/dev/null",
+    "h=$(git config --global core.hooksPath) && ls \"$h\"",
+    "git -C $(git rev-parse --show-toplevel) push origin tak",
+    "gh api repos/iemand/x/merge-upstream -f branch=main",
+    "gh workflow run test.yml --ref tak",
+    "gh run list --branch production",
+])
+def test_slot_na_de_eerste_keuring_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+# Gevonden bij de tweede keuring van het slot.
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git config core.hooksPath \"$(git rev-parse --show-toplevel)/.git/hooks\"",
+    "git config core.hooksPath '/werk/een project/.git/hooks'",
+    "git config core.hooksPath /werk/een\\ project/.git/hooks",
+    "git config 'core.hooksPath' .husky",
+    "git config core.hooksPath --unset",
+    "git config core.hooksPath --local .husky",
+    "git config --global core.hooksPath \\\n  .husky",
+    "git config --remove-section core",
+    "bash -c 'git config core.hooksPath .husky'",
+    "gh api -X POST -f branch=production repos/iemand/x/merge-upstream",
+    "gh api repos/iemand/x/merge-upstream --input tak.json",
+    "gh api -f ref=production repos/iemand/x/actions/workflows/1/dispatches",
+    "gh workflow run uitrol.yml --ref refs/heads/production",
+    "git -C /werk/een\\ project push origin production",
+])
+def test_slot_na_de_tweede_keuring_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git config core.hooksPath --show-origin",
+    "git config --global core.hooksPath \\\n  /home/iemand/werkkader/hooks",
+    "h=$( git config core.hooksPath )",
+    "git config core.hooksPath # welke map",
+    "git config core.hooksPath '/werk/een project/werkkader/hooks'",
+    "bash -c 'git config core.hooksPath'",
+    "gh api -X POST -f branch=main repos/iemand/x/merge-upstream",
+    "gh api -f ref=tak repos/iemand/x/actions/workflows/1/dispatches",
+])
+def test_slot_na_de_tweede_keuring_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+# Gevonden bij de derde keuring van het slot: aanhalingstekens met een \ ervoor, binnen bash -c "...".
+
+
+@pytest.mark.parametrize("opdracht", [
+    "bash -c \"git -C \\\"/werk/een project\\\" push origin production\"",
+    "bash -c \"git -c user.name=\\\"een naam\\\" --no-pager push origin production\"",
+    "bash -c \"git -C \\\"/werk/een project\\\" push --no-verify origin tak\"",
+    "bash -c \"git -C \\\"\\$(git rev-parse --show-toplevel)\\\" push origin production\"",
+])
+def test_slot_na_de_derde_keuring_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+def test_slot_na_de_derde_keuring_laat_door():
+    assert bash("bash -c \"git -C \\\"/werk/een project\\\" push origin tak\"") == "laat-door"
+
+
+@pytest.mark.parametrize("tool, invoer, verwacht", [
+    ("mcp__github__actions_list", {"method": "list_workflow_runs", "workflow_runs_filter": {"branch": "production"}}, "laat-door"),
+    ("mcp__github__repository_ruleset_read", {"branch": "production"}, "laat-door"),
+    ("mcp__github__actions_get", {"ref": "production"}, "laat-door"),
+    ("mcp__github__actions_run_trigger", {"ref": "production"}, "weigert"),
+    ("mcp__x__list_and_write", {"branch": "tak"}, "laat-door"),
+])
+def test_slot_leeswoord_achteraan(tool, invoer, verwacht):
+    assert beslis(tool, invoer) == verwacht
+
+
+@pytest.mark.parametrize("opdracht", ["git -C " + "$(" * 5000 + " push", "git" + " -C $(a b)" * 3000, "git config " * 4000,
+                                      "git config core.hooksPath" + " -x" * 8000,
+                                      "git" + " -c a=b" * 4000, "git push " + "'a' " * 8000, "git " * 5000 + "push"])
 def test_het_slot_blijft_snel(opdracht):
     begin = time.monotonic()
     bash(opdracht)
