@@ -1,0 +1,62 @@
+---
+name: aansluiten
+description: Sluit een bestaand of nieuw repo aan op het werkkader, of kijkt na of het aangesloten is. Gebruik als de eigenaar een project wil aansluiten, een nieuw project start op een leeg repo, of vraagt of een repo aangesloten is.
+---
+
+Aansluiten zet de regels, het startpakket en bij een website de echte site apart. Je bouwt nog niets aan het project zelf. Wat de eigenaar doet, staat in `../../docs/aansluiten.md`: verwijs daarnaar, met het nummer van het deel.
+
+**Nog niet getest** op een echt project. Klopt een stap niet, meld dat als fout in deze skill in plaats van eromheen te werken.
+
+Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijken.
+
+## Stappen
+
+1. **Kijk de werkplek na.** In de cloud eindigt `/tmp/werkkader-setup.log` op `werkkader: klaar`. Elders: `git config core.hooksPath` wijst naar de hooks van een clone van werkkader, en de skills van de basis staan er. Mist er iets, stop en zeg wat, met de regel uit de log. Haal de clone bij met een fast-forward.
+
+2. **Past dit project?** Lees het hele repo voor je iets wijzigt, en `../../best-practices/overnemen.md`. Stop en zeg "nog niet beslist" bij een app met een login, klanten of een eigen opslag van persoonsgegevens, en bij elektronica. Een contactformulier dat via een formulierdienst alleen naar de mailbox gaat, mag.
+
+3. **Zoek geheimen en persoonsgegevens**, ook in de geschiedenis: `gitleaks git --redact`. Toon alleen het pad en de soort, nooit de inhoud, en wijzig er niets aan. Een geheim in de geschiedenis is een vraag aan de eigenaar.
+
+4. **Vat samen en vraag.** Wat doet het, welke techniek, welke tests en regels zijn er, waar staat het online en van welke tak. Vraag daarna alleen wat je niet kon vinden, en wat de eigenaar er als eerste mee wil bereiken. Wacht op het antwoord. Bij een nieuw, leeg repo vraag je alleen wat het wordt en of het online komt.
+
+5. **Alleen als het online staat of komt: zet de echte site apart.**
+   - Zoek uit of een push naar `main` de echte site wijzigt. Weet je het niet zeker, ga dan uit van ja en push niets naar `main`.
+   - Bestaat `production` niet, maak ze dan op GitHub als kopie van wat nu online staat: `gh api repos/<eigenaar>/<repo>/git/refs -f ref=refs/heads/production -f sha=<commit>`. Vergelijk eerst de openbare pagina's met die commit.
+   - Vraag de eigenaar deel 5 van de handleiding te doen. Klaar als de eigenaar zegt dat het gebeurd is, en de openbare site nog gelijk is aan `production`.
+   - Is er een andere tak voor staging, laat ze staan en zeg dat `main` die rol overneemt. Wissen doet de eigenaar.
+
+6. **Zet de regels erin**, op een eigen tak.
+   - Zet in `AGENTS.md` de lege markers van het blok `alle`, en van `gehost` als het online staat of komt. Behoud wat er al staat. De vorm van een marker staat in `../../README.md`, deel Blokken in een repo.
+   - Volg de skill `setup-matt-pocock-skills`, met deze antwoorden: GitHub, de standaardlabels, één context. Haar blok komt in `AGENTS.md`, ook als er een `CLAUDE.md` is.
+   - Vul de blokken: `uv run --no-project --python 3.12 python <werkkader>/scripts/sync.py <repo>`. Klaar als dezelfde opdracht met `--check` niets meldt.
+   - Botst een bestaande regel met een blok, leg de keuze voor.
+
+7. **Vul het startpakket aan**, kort en alleen met wat nu waar is: `README.md`, `HANDOFF.md`, `docs/best-practices.md`, en het label `les`. Wat er al is, blijft.
+
+8. **Maak tickets** voor wat ontbreekt, zoals tests of een geheim in de geschiedenis. Elk met "Klaar als", een regel `Bewijs:` per punt en het label `needs-triage`. Maak ook een ticket "eerste oogst met de hand" voor over een maand. `werkkader.oogst` zet alleen de eigenaar.
+
+9. **Maak de PR** naar `main` en laat ze keuren door een aparte agent met verse context, met de skill `verifieren`. "Klaar als" in de PR is de lijst onder Nakijken, zonder het punt over de merge. Geef de eigenaar de link, het ruwe bewijs en wat niet geverifieerd is. De eigenaar merget.
+
+10. **Wijs de volgende stap aan**: deel 6 van de handleiding, in een nieuwe sessie.
+
+## Nakijken
+
+In een nieuwe sessie, na de merge. Toon per punt de ruwe uitvoer. Eén punt zonder bewijs: niet aangesloten.
+
+| Punt | Bewijs |
+|---|---|
+| Regels geladen | noem de eerste regel van elk blok uit je context, zonder het bestand te openen; `sync.py --check` meldt niets |
+| Skills geladen | de skills van werkkader en van de basis staan in je lijst |
+| Een verboden naam komt er niet in | in een wegwerprepo onder `/tmp`, met `WERKKADER_WOORDEN` op een map met een lijst `alle` met één verzonnen naam: een commit met die naam wordt geweigerd, een commit zonder lukt |
+| `production` is op slot | de tests van werkkader zelf: `tests/test_pre_push.py`, en `tests/test_eenrichting.py -k slot`, vanuit de clone van werkkader |
+| Startpakket en labels | de bestanden van stap 7, `docs/agents/`, en de zes labels op GitHub |
+| Online: de echte site staat apart | `production` bestaat, de openbare site is eraan gelijk, en staging vraagt een login |
+| Gekeurd en gemerged | het oordeel op de PR, en wie merget |
+
+Test een push naar `production` nooit op het project zelf: lukt hij toch, dan staat het online.
+
+## In de cloud
+
+`gh issue` en `gh pr` kunnen er een 403 geven. Gebruik dan `gh api repos/<eigenaar>/<repo>/...`. Een comment vraagt ook daar het merkteken.
+
+Een naam die op de openbare site hoort maar op de lijst van de eigenaar staat, kan jij niet committen. Geef de volledige tekst; de eigenaar zet ze erin.
