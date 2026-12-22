@@ -24,7 +24,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 - `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd". De skill `best-practices` wijst per onderwerp het bestand aan: een nieuw bestand krijgt daar een regel.
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt.
-- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en `hooks.json` met de hook van de plugin (zie Werkplek).
+- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en de hooks van de plugin: `hooks.json`, met `eenrichting` (zie Hook tegen wat niet terug te draaien is) en het bijwerken (zie Werkplek).
 - `docs/`: het concept, de metafoor en de besluiten, met de platen in `docs/platen/`.
 - `docs/adr/`: beslissingen die moeilijk terug te draaien zijn.
 
@@ -77,6 +77,21 @@ De lijsten staan buiten git, per werkplek, in `~/.config/werkkader/woorden` (of 
 
 - `alle`: verplicht, geldt in elke repo. Ontbreekt de lijst, dan lukt geen commit.
 - `<repo>`: optioneel, geldt alleen in de repo met die naam (uit de url van `origin`). Zo weigert `werkkader` meer dan een ander project.
+
+## Hook tegen wat niet terug te draaien is
+
+De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks/eenrichting.py`). Hij weigert, en de eigenaar voert het zelf uit:
+
+- op GitHub: verwijderen, publiceren, mergen, en geheimen zetten of tonen;
+- een push die geschiedenis overschrijft of een tak wist;
+- `rm` buiten de map van de sessie en `/tmp`;
+- verwijderen via een koppeling, en versturen of wijzigen via Gmail, Google Agenda, n8n of Canva;
+- een comment zonder het merkteken;
+- een agent met de naam `verifier` die iets wijzigt.
+
+Bij twijfel weigert hij: ook zonder Python, bij een fout in de controle of als het bestand ontbreekt. Hij leest alleen de tekst van een opdracht: hij vangt een vergissing, geen kwade wil.
+
+Wat maar in één project geldt, komt in een eigen hook van dat project. De strengste beslissing telt. Een vals positief los je op in `hooks/eenrichting.py`, met een test erbij.
 
 ## Werkplek
 
