@@ -25,7 +25,7 @@ Geen namen en geen geheimen in deze repo: ze is nu privé, maar stond openbaar e
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt, en de leerlus.
 - `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en de hooks van de plugin: `hooks.json`, met `eenrichting` (zie Hook tegen wat niet terug te draaien is) en het bijwerken (zie Werkplek).
-- `docs/`: het concept, de metafoor en de besluiten, met de platen in `docs/platen/`.
+- `docs/`: het concept, de metafoor, de besluiten en de handleiding om een project aan te sluiten, met de platen in `docs/platen/`.
 - `docs/adr/`: beslissingen die moeilijk terug te draaien zijn.
 
 ## Catalogus
@@ -42,6 +42,12 @@ claude plugin install caveman@werkkader
 `caveman` staat standaard aan, om tokens te besparen: een hook geeft de skill mee aan het begin van elke sessie. "stop caveman" of "normal mode" zet hem uit voor die sessie. De catalogus neemt alleen de skill `caveman` over. De volledige plugin brengt veel meer skills mee, en hooks die zonder `node` niets doen.
 
 De plugin `werkkader` heeft bewust geen `version` in `plugin.json`: dan is elke commit een versie. Met een vast nummer slaat `claude plugin update` nieuwe commits over.
+
+## Een project aansluiten
+
+De eigenaar volgt [`docs/aansluiten.md`](docs/aansluiten.md), de agent de skill `aansluiten`. Nog niet getest op een echt project.
+
+`scripts/cloud-start.sh` zet een werkplek in de cloud klaar: de git-hooks, `uv`, gitleaks en de plugins. Het setup-script uit de handleiding haalt eerst de clone op en start het. De catalogus is die clone zelf, zodat er maar één login nodig is. De laatste regel van `/tmp/werkkader-setup.log` zegt of alles er staat, of wat er mist.
 
 ## Blokken in een repo
 
