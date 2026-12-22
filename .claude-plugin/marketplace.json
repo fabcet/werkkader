@@ -11,6 +11,31 @@
       "name": "mattpocock-skills",
       "source": { "source": "github", "repo": "mattpocock/skills", "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0" },
       "description": "De basis: skills van Matt Pocock, vastgezet op v1.3.2 (2026-10-29)"
+    },
+    {
+      "name": "caveman",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/JuliusBrussee/caveman.git",
+        "path": "skills/caveman",
+        "sha": "35c0b3066f039a5e49f07faec2585270da15e37f"
+      },
+      "strict": false,
+      "skills": ["./"],
+      "hooks": {
+        "SessionStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "echo 'Caveman staat standaard aan. Volg deze skill vanaf het eerste antwoord, tenzij de eigenaar in deze sessie al \"stop caveman\" of \"normal mode\" zei.'; cat \"${CLAUDE_PLUGIN_ROOT}/SKILL.md\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ]
+      },
+      "description": "Korte antwoorden, standaard aan: alleen de skill caveman van Julius Brussee, vastgezet op v5.1.0 (2026-11-29)"
     }
   ]
 }

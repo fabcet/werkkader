@@ -27,13 +27,16 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 
 ## Catalogus
 
-Deze repo is een catalogus van plugins (`.claude-plugin/marketplace.json`) met de plugin `werkkader` zelf en de basis `mattpocock-skills`, vastgezet op één commit. Een nieuwe versie van de basis is een voorstel.
+Deze repo is een catalogus van plugins (`.claude-plugin/marketplace.json`) met de plugin `werkkader` zelf, de basis `mattpocock-skills` en `caveman`. De laatste twee zijn elk vastgezet op één commit; een nieuwe versie is een voorstel.
 
 ```sh
 claude plugin marketplace add fabcet/werkkader
 claude plugin install werkkader@werkkader
 claude plugin install mattpocock-skills@werkkader
+claude plugin install caveman@werkkader
 ```
+
+`caveman` staat standaard aan, om tokens te besparen: een hook geeft de skill mee aan het begin van elke sessie. "stop caveman" of "normal mode" zet hem uit voor die sessie. De catalogus neemt alleen de skill `caveman` over. De volledige plugin brengt veel meer skills mee, en hooks die zonder `node` niets doen.
 
 De plugin `werkkader` heeft bewust geen `version` in `plugin.json`: dan is elke commit een versie. Met een vast nummer slaat `claude plugin update` nieuwe commits over.
 
@@ -80,7 +83,7 @@ De lijsten staan buiten git, per werkplek, in `~/.config/werkkader/woorden` (of 
 - `WERKPLEK_NAAM`: de naam in de app (standaard de mapnaam van het repo).
 - `WERKPLEK_CAPACITEIT`: hoeveel sessies tegelijk (standaard 4).
 
-Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en beide plugins. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
+Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de catalogus en de plugins. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel en gaat de sessie door.
 
 ## Wijzigen
 
