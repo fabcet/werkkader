@@ -55,7 +55,7 @@ Geef deze regels letterlijk mee aan elke bouwer en keurder:
 
 ### Volgen
 
-`context.py wachten <id van de agent>` geeft één regel. Draai het in de voorgrond, telkens opnieuw tot er een einde is.
+Start elke agent in de achtergrond (`run_in_background: true`): in de voorgrond wacht je tot hij klaar is, en ziet niemand de grens. `context.py wachten <id van de agent>` geeft één regel. Draai het in de voorgrond, telkens opnieuw tot er een einde is.
 
 | Woord | Wat je doet |
 |---|---|
