@@ -70,6 +70,13 @@ BEGIN = (r"(?:(?:^|[;&|\n])[ \t]*[({]?|\$\(|\b(?:then|do|else|sudo|exec|command|
          r"|(?:\s-\w*c|\beval|\btrap)[ \t]+(?P<aanhaling>['\"]))[ \t]*(?:\w+=\S*[ \t]+)*")
 RM_OPDRACHT = re.compile(BEGIN + r"(?:\\|/(?:[\w.-]+/)*)?rm[ \t]+(?P<rest>[^;&|\n]*)")
 CD = re.compile(BEGIN + r"(?:cd|pushd)(?![\w.-])(?P<rest>[^;&|\n)]*)")
+# Een omleiding (2>/dev/null, >"een log") of een opmerking na # is geen pad dat rm wist. Tekst tussen aanhalingstekens
+# of na een \ kan wel een pad zijn: die blijft staan, ook als het aanhalingsteken niet sluit.
+# Les: na een cd naar elders werd "rm -f /tmp/x 2>/dev/null" geweigerd.
+GEEN_PAD = re.compile(
+    r"""(?P<tekst>'[^']*'|"(?:\\.|[^"\\])*"|\\.|['"].*)"""
+    r"""|(?:(?<!\S)\d+)?(?:>>?|<)[ \t]*(?:(?:'[^']*'|"(?:\\.|[^"\\])*"|\\.|[^\s<>'"\\])+|$)"""
+    r"""|(?<!\S)(?<!\\\s)#.*""")
 
 # Dezelfde opdracht, anders geschreven: over meer regels, of met de vlag voor de repo voor het subcommando
 # (gh issue -R a/b delete 1). Les: een keuring vond dat zulke gewone vormen doorgingen.
@@ -166,6 +173,10 @@ def _paden(rest: str) -> list[str]:
     return [p for p in paden if p and not p.startswith("-") and p not in (">", "2>", "/dev/null", "\\")]
 
 
+def _zonder_omleiding(rest: str) -> str:
+    return GEEN_PAD.sub(lambda m: m["tekst"] or " ", rest)
+
+
 def _tot_aanhaling(m: re.Match) -> str:
     """In bash -c '...' eindigt de opdracht bij het aanhalingsteken waarmee ze begon."""
     return m["rest"].split(m["aanhaling"])[0] if m["aanhaling"] else m["rest"]
@@ -211,11 +222,12 @@ def _rm_buiten(opdracht: str, zonder_tekst: str, sessie: str) -> bool:
     if any(buiten(pad) for m in RM.finditer(VERVOLG.sub(" ", opdracht)) for pad in _paden(m.group(1))):
         return True
     for m, hier in _rm_met_map(VERVOLG.sub(" ", zonder_tekst), sessie):
-        paden = _paden(_tot_aanhaling(m))
-        if any(buiten(pad) for pad in paden):
+        rest = _tot_aanhaling(m)
+        if any(buiten(pad) for pad in _paden(rest)):
             return True
-        # Een pad zonder / vooraan ligt in de map van de laatste cd.
-        if hier and buiten(hier + "/") and any(not pad.startswith(("/", "$")) for pad in paden):
+        # Een pad zonder / vooraan ligt in de map van de laatste cd. Alleen hier telt een omleiding niet mee: de
+        # controle op volle paden hierboven blijft zo streng als ze was.
+        if hier and buiten(hier + "/") and any(not pad.startswith(("/", "$")) for pad in _paden(_zonder_omleiding(rest))):
             return True
     return False
 
