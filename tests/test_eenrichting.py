@@ -531,6 +531,23 @@ def test_verifier_die_op_een_andere_manier_leest_laat_door(opdracht):
     "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\ntime ./x.sh",
     "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\nFOO=1 ./x.sh",
     f"cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\n{SESSIE}/x.sh",
+    # Een echt pad naast een omleiding of een opmerking telt wel.
+    "cd ~ && rm -rf x 2>/dev/null",
+    "cd ~ && rm -rf x>/dev/null 2>&1",
+    "cd ~ && rm -rf 2>/dev/null x",
+    "cd ~ && rm -rf 2>'/tmp/een log' x",
+    "cd ~ && rm -rf x # opkuisen",
+    "cd ~ && rm -rf x#y",
+    "cd ~ && rm -rf '>x'",
+    'cd ~ && rm -rf "2>x"',
+    "cd ~ && rm -rf '>x;y'",
+    "cd ~ && rm -rf \\>x",
+    "cd ~ && rm -rf '#x'",
+    "cd ~ && rm -rf ' #x'",
+    "cd ~ && rm -rf \\ #x",
+    "rm -rf /home/iemand/x 2>/dev/null",
+    "rm -rf 2>/dev/null /home/iemand/x",
+    "rm -rf /home/iemand/x>/dev/null",
 ])
 def test_map_en_einde_van_de_opdracht_weigert(opdracht):
     assert bash(opdracht) == "weigert"
@@ -556,6 +573,18 @@ def test_map_en_einde_van_de_opdracht_weigert(opdracht):
     "cd /home/iemand && rm -rf /tmp/x",
     "cd /home/iemand && git rm x",
     "gh repo create x --private",
+    # Een omleiding of een opmerking is geen pad dat rm wist: gevonden bij de derde keuring.
+    "cd /home/iemand && rm -f /tmp/x 2>/dev/null",
+    "cd /home/iemand && rm -f /tmp/x 2> /dev/null",
+    "cd /home/iemand && rm -f /tmp/x >/dev/null 2>&1",
+    "cd /home/iemand && rm -f /tmp/x 1>&2",
+    "cd /home/iemand && rm -f /tmp/x &>/dev/null",
+    "cd /home/iemand && rm -f /tmp/x 2>>'/tmp/een log'",
+    "cd /home/iemand && rm -f 2>/dev/null /tmp/x",
+    'cd /home/iemand && git pull && rm -rf "$T" 2>/dev/null',
+    "bash -c 'cd /home/iemand && rm -f /tmp/x 2>/dev/null'",
+    "cd /home/iemand && rm -f /tmp/x # opkuisen",
+    "cd /home/iemand && rm -f /tmp/x 2>/dev/null # het's klaar",
 ])
 def test_map_en_einde_van_de_opdracht_laat_door(opdracht):
     assert bash(opdracht) == "laat-door"
