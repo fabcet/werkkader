@@ -15,7 +15,7 @@ _Avoid_: persoonlijke laag, overlay
 **Leerlus**: Hoe een les uit een project een best practice in de eigen laag wordt: opmerken, toetsen, oogsten, aanvaarden door de eigenaar, doorgroeien en vergeten.
 _Avoid_: feedbacklus
 
-**Kandidaat-les**: Een issue met het label `les` in het eigen project: iets wat de agent leerde uit een correctie, een mislukte aanpak, een ticket dat veel langer liep, of "onthoud dit". Wacht op de oogst (besluit 66).
+**Kandidaat-les**: Een issue met het label `les` in het eigen project: iets wat de agent leerde uit een correctie, een mislukte aanpak, een ticket dat veel langer liep, of "onthoud dit". Alleen als de les ook elders kan gelden. Wacht op de oogst (besluiten 66 en 127).
 _Avoid_: lesson learned, notitie
 
 **Oogst**: De wekelijkse taak in één project zonder klanten. Ze keurt de kandidaat-lessen van dat project met de toets van drie vragen (besluit 63) en bundelt ze tot één voorstel. Schrapt nooit zelf. Een project met klanten oogst niet: dat doet de maandronde (besluiten 89, 94).
@@ -36,7 +36,7 @@ _Avoid_: testproject, pilot
 **Rijptijd**: Hoe oud een nieuwe versie moet zijn voor ze verder mag: 14 dagen voor een versie van de basis, 7 dagen zonder probleem in de kanarie voor een versie van het werkkader. Een dringende herstelling mag ze overslaan, met een reden (besluiten 115 tot 117).
 _Avoid_: quarantaine, cooldown
 
-**Merkteken**: De regel `> *Door Claude, in een sessie.*` onder elk issue en elke comment van een agent. Nodig omdat een agent met het account van de eigenaar schrijft.
+**Merkteken**: De regel `> *Door Claude, in een sessie.*` onder elk issue en elke comment van een agent. Nodig omdat een agent met het account van de eigenaar schrijft. Vervangt de Engelse regel van de skill `triage` (besluit 128).
 _Avoid_: handtekening (dat is die van een getekende uitgave)
 
 ## De metafoor van de metser

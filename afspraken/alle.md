@@ -2,11 +2,23 @@ Regels voor elk project. Uit `werkkader`, blok "alle". Niet hier aanpassen: een 
 
 - Taal: Nederlands. Geen em-dashes in code of docs.
 - Tijden in Belgische tijd (Europe/Brussels), nooit UTC. Tijden uit een API reken je om.
-- Geen namen van gezinsleden of klanten: gebruik de rol.
+- Geen namen van gezinsleden of klanten en geen adres: gebruik de rol.
 - Vragen aan de eigenaar in gewone tekst, geen keuzevensters.
+- Moet de eigenaar iets doen: zeg het in één zin, in gewone woorden, zonder technische namen, met het resultaat klaar om te kopiëren. Een wijziging: het geheel om te vervangen, geen losse stappen. Een issue altijd als klikbare link.
+- Bestaat er een variant zonder extra handeling voor de eigenaar, kies die. Leg eerst in gewone woorden uit wat eronder valt, voor je een abstract mechanisme voorstelt.
+- Begin: lees `GLOSSARY.md`, de handoff, de open issues en de ADR's van wat je aanraakt. Ga niet tegen een ADR in zonder het te zeggen.
+- Past een skill het werk, laad ze voor je begint. Een issue dat bij één skill hoort, begint in de titel met `/<skill>: `.
+- Lees zelf de bron (het systeem, de log, de data) voor je iets beweert of vraagt. Niet het geheugen, een README of een export.
 - Onduidelijke vraag of plan: grill tot elke tak beantwoord is, voor je bouwt.
+- Lees de best practices over het onderwerp voor je bouwt of iets voorstelt: de skill `best-practices` wijst het bestand aan.
+- Voor je bouwt, ligt vast wat klaar is: "Klaar als" met een regel `Bewijs:` per punt. Verlaag het nooit. Toon in je antwoord het ruwe bewijs, en zeg wat niet geverifieerd is.
+- Wie bouwt, keurt nooit eigen werk en verzwakt nooit een test. Een aparte sessie met verse context keurt, met de skill `verifieren`. Drie keer afgekeurd: stop en leg het voor.
+- Wat niet volledig terug te draaien is, bereid je voor; de eigenaar voert het uit. Bij twijfel hoort het daarbij. Wat wel terug te draaien is, doe je zonder te vragen. Omzeil een weigering van een hook nooit. Werk zonder productiesleutels, en meld een sleutel die je toch kan bereiken.
+- Corrigeert de eigenaar je: maak er een controle van, anders een test, anders een regel in een hook. Pas als dat niet kan een regel in een doc. Zeg welke.
 - Tickets zijn GitHub-issues met de triage-labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
-- Een handoff per sessie.
+- In een sessie sluit een issue pas als "Klaar als" bewezen is, met het bewijs als comment. Rest er iets voor de eigenaar, dan sluit de eigenaar. Zegt de eigenaar zelf in een comment dat een issue dicht mag, dan sluit je het. Afwijzen alleen op het woord van de eigenaar. In een commit `Refs #n`, nooit `Closes`.
+- Onder elk issue en elke comment die je schrijft, staat het merkteken: `> *Door Claude, in een sessie.*`. Het vervangt de Engelse regel van de skill `triage`: één teken volstaat om jouw tekst van die van de eigenaar te onderscheiden.
+- Einde: overschrijf `HANDOFF.md` in het repo (kort, met paden, zonder herhaling of sleutels), werk de README bij als het gedrag veranderde, en de issues.
 - Een ADR alleen als een beslissing moeilijk terug te draaien is, zonder context verrast en een echte afweging was. Mist één van de drie: geen ADR.
 - Afronden in git: commit op de eigen branch en rebase op `origin/main`. In een privé-repo mag je daarna rechtstreeks naar `main` pushen. In een openbare repo push je de branch en maak je een PR; alleen de eigenaar merget. Nooit force-push.
 - Elke werf heeft een eigen werkplek.

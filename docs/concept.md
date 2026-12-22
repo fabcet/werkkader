@@ -2,7 +2,7 @@
 
 Eén manier van werken voor elk project. De principes staan bovenaan de [`README.md`](../README.md), de besluiten met hun reden in [`besluiten.md`](besluiten.md), de woorden in [`GLOSSARY.md`](../GLOSSARY.md). Een getal tussen haakjes is een besluit.
 
-**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, en de eigen werkplek die zichzelf bijwerkt. Nog niet: de eigen best practices en skills, de leerlus, de maandronde, de rijptijd en de getekende uitgave.
+**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis. Nog niet: de leerlus, de maandronde, de rijptijd en de getekende uitgave.
 
 ## Visie
 
@@ -31,7 +31,7 @@ Hoe elk stuk werkt, staat in de [`README.md`](../README.md).
 ![Schema in drie lagen: bovenaan het repo werkkader met zijn mappen, in het midden de werkplekken die het ophalen, onderaan de repo's met hun blokken in AGENTS.md.](platen/lagen.svg)
 
 - **Basis en eigen laag** (61). De basis zijn de skills van Matt Pocock, overgenomen zoals ze zijn. De eigen laag vult aan of overschrijft bewust, telkens met een reden.
-- **Van altijd geladen naar zelden geladen** (64). `afspraken/` staat in elk repo en is dus kort. Een skill laadt als de taak erom vraagt, een best practice als het onderwerp speelt.
+- **Van altijd geladen naar zelden geladen** (64). `afspraken/` staat in elk repo en is dus kort. Een skill laadt als de taak erom vraagt, een best practice als het onderwerp speelt: de skill `best-practices` wijst het bestand aan.
 - **Letterlijk in elk repo** (24, 114). De gedeelde regels staan als blok in `AGENTS.md`, zodat ze ook gelden als een werkplek het setup-script mist.
 - **Bewaking** (34, 35). Een verouderd blok geeft een waarschuwing. Een verboden naam of een geheim houdt de commit tegen.
 
@@ -49,9 +49,9 @@ Het werkkader is een eigen project met een eigen werkplek en een eigen netwerk (
 
 Zo wordt een les uit een project een best practice in de eigen laag. De basis doorloopt de lus niet: daar is de community de bron.
 
-1. **Opmerken** (65, 66). De agent noteert een kandidaat-les als issue met het label `les`, in het eigen project, in vier gevallen: een correctie of afwijkende beslissing van de eigenaar, een aanpak die faalt en een andere die werkt, een ticket dat veel langer loopt om een herbruikbare reden, of "onthoud dit". Een handoff telt niet.
+1. **Opmerken** (65, 66, 127). De agent zet een les meteen in de best practices van het eigen project. Kan ze ook elders gelden, dan noteert hij ze ook als kandidaat-les: een issue met het label `les`. Dat gebeurt in vier gevallen: een correctie of afwijkende beslissing van de eigenaar, een aanpak die faalt en een andere die werkt, een ticket dat veel langer loopt om een herbruikbare reden, of "onthoud dit". Een handoff telt niet.
 2. **Toetsen** (63). Drie vragen: geldt ze ook in een ander soort project, komt ze uit echte ervaring met een bron, en past ze bij hoe de eigenaar werkt, of gaat ze er bewust tegenin met een reden? Anders blijft ze in het project.
-3. **Oogsten** (89, 95). Elke week bundelt een project zonder klanten zijn lessen tot één voorstel, met per les de bron.
+3. **Oogsten** (89, 95). Elke week bundelt een project zonder klanten zijn lessen tot één voorstel, met per les de bron (126).
 4. **Maandronde** (90, 94, 99). Een project met klanten schrijft geen voorstel, want klantdata kan de agent instructies geven. De werkplek van het werkkader leest en keurt zijn lessen, zoekt lessen die twee projecten delen, en kijkt of de basis een nieuwe versie heeft die 14 dagen oud is (115).
 5. **Aanvaarden** (44, 93). Alleen de eigenaar aanvaardt of weigert een voorstel, en merget.
 6. **Doorgroeien** (64). Een best practice die telkens terugkomt, wordt een afspraak. Een reeks over één werk wordt een skill.
@@ -74,7 +74,7 @@ Zo wordt een les uit een project een best practice in de eigen laag. De basis do
 
 ## Verifiëren en groeiend vertrouwen
 
-Dit geldt voor elk project. Het huis gebruikt het al; de uitwerking voor de andere projecten volgt met de eerste oogst.
+Dit geldt voor elk project. De regels staan in `afspraken/alle.md`, de stappen in de skill `verifieren`. De teller van het vertrouwen heeft alleen het huis.
 
 - **Een verifier keurt, niet de bouwer.** Een aparte agent met verse context draait de tests opnieuw, verzamelt zelf het bewijs en zet zijn oordeel. Zo kan de bouw ook zonder toezicht goed werk leveren.
 - **Klaar betekent bewezen.** Voor het bouwen ligt vast wat klaar is, met een bewijs per punt. De verifier maakt dat niet strenger en niet losser.
