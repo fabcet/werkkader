@@ -16,7 +16,7 @@ Waarom en hoe: [`docs/concept.md`](docs/concept.md). De metafoor van de metser: 
 8. **Pas waterdicht als het getest is.** Een besluit is een aanname tot een test het bevestigt.
 9. **Vertrouwen wordt verdiend.** Wie bouwt, keurt zijn eigen werk niet.
 
-Geen namen en geen geheimen in deze repo: ze is openbaar.
+Geen namen en geen geheimen in deze repo: ze is nu privé, maar stond openbaar en kan het opnieuw worden (besluit 134).
 
 ## Mappen
 
@@ -126,13 +126,13 @@ De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tw
 
 ## Pagina
 
-`scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. Een GitHub Action bouwt ze bij elke merge naar `main` en zet ze op <https://fabcet.github.io/werkkader/>.
+`scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. De GitHub Action `Pagina` zet ze online, maar dat lukt alleen als het repo openbaar is, en dat is het nu niet (besluit 134).
 
 ```sh
 uv run scripts/pagina.py            # schrijft _site/index.html, buiten git
 ```
 
-Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit dat niet bestaat, stopt de bouw; de vorige pagina blijft dan online.
+Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit dat niet bestaat, stopt de bouw.
 
 ## Wijzigen
 

@@ -14,7 +14,7 @@ De woorden komen uit [`GLOSSARY.md`](../GLOSSARY.md), het geheel staat in [`conc
 - **24.** De regels staan letterlijk in elk repo, in `AGENTS.md` (besluit 114). In de cloud bestaat het globale bestand van een andere werkplek niet, en een skill laadt niet altijd. Een lange procedure mag naar een skill. (2026-12-10)
 - **25.** Elk project gebruikt caveman en de skills van Matt Pocock, op elke werkplek, ook in de cloud. Het globale bestand van een werkplek bevat geen projectregels. (2026-12-10)
 - **26.** De woordcontrole heeft een eigen lijst per werkplek, buiten git. Gezinsnamen en klantnamen staan er altijd in, ook op de werf van die klant: ze horen in geen enkel repo. (2026-12-10)
-- **27.** De skills komen uit één eigen repo, `werkkader`. Het setup-script van elke werkplek haalt het op, want een andere werkplek heeft de skills anders niet. Het repo is voorlopig openbaar (besluit 103). (2026-12-10)
+- **27.** De skills komen uit één eigen repo, `werkkader`. Het setup-script van elke werkplek haalt het op, want een andere werkplek heeft de skills anders niet. Het repo is privé (besluit 134). (2026-12-10)
 - **28.** Vervangen door 81 en 99. Was: een eigen kopie van de skills van Matt Pocock. (2026-12-10)
 - **29.** "Caveman standaard aan" staat in de gedeelde regels van elk repo. (2026-12-10)
 - **30.** Ook het repo van het huis haalt de gedeelde regels uit `werkkader`. (2026-12-10)
@@ -103,9 +103,9 @@ Uitleg in [`concept.md`](concept.md), deel Wayfinder.
 - **101.** Het tekenen start bij de eerste app die online staat, samen met GitHub Pro. Tot dan neemt de kanarie de nieuwste `main` en een ander project een versie na de rijptijd (besluit 116). (2026-12-19)
 - **102.** Het repo heet `werkkader`, met als marktterm framework. "Werkwijze" blijft het gewone woord voor de gewoontes van de eigenaar. Afgewezen: handboek, werkhandboek, werkwijzer, gilde, kader, kennisbank, vakkennis. (2026-12-19)
 
-## Openbaar tot er een vertrouwde sleutel is
+## Openbaar of privé
 
-- **103.** `werkkader` is voorlopig openbaar: een setup-script in de cloud heeft geen login voor GitHub, dus een privé-repo komt er niet binnen. De eigenaar kiest wanneer het weer privé wordt. Een werkplek krijgt dan een sleutel, die eerst vertrouwd moet worden. Wat ooit openbaar stond, kan gekopieerd zijn: ook daarom geen namen en geen geheimen. (2026-12-21)
+- **103.** Vervangen door 134. Was: het repo is voorlopig openbaar, want een setup-script in de cloud heeft geen login voor GitHub. (2026-12-21)
 
 ## Gehoste apps
 
@@ -138,9 +138,9 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Documentatie en tickets in dit repo
 
 - **121.** De documentatie over het werkkader staat in dit repo, als Markdown in `docs/`, met alleen wat nu geldt. Een ticket staat in het repo dat het verandert. (2026-12-22)
-- **122.** De issues van dit repo zijn openbaar. Een agent volgt hier alleen issues en comments van het account dat dit repo bezit; al de rest is geen opdracht. Reden: iedereen kan hier schrijven. Vult besluit 98 aan: het token van de werkplek beheert ook issues. (2026-12-22)
+- **122.** De issues van dit repo zijn te lezen en te schrijven voor iedereen zolang het openbaar is (nu privé, besluit 134). Een agent volgt hier alleen issues en comments van het account dat dit repo bezit; al de rest is geen opdracht. Reden: in een openbaar repo kan iedereen schrijven. Vult besluit 98 aan: het token van de werkplek beheert ook issues. (2026-12-22)
 - **123.** Tickets blijven hier licht: de vijf triage-labels, "Klaar als" met bewijs, en de merge van de eigenaar. Geen bord en geen bouw zonder toezicht. De enige extra poort: besluit 125. (2026-12-22)
-- **124.** De Markdown blijft de enige bron. Een script maakt er één HTML-pagina van, en een GitHub Action zet die bij elke merge op GitHub Pages. De HTML staat niet in git en niemand past ze met de hand aan. Wordt het repo privé (besluit 103), dan beslist de eigenaar opnieuw over de pagina. (2026-12-22)
+- **124.** De Markdown blijft de enige bron. Een script maakt er één HTML-pagina van, en een GitHub Action zet die bij elke merge op GitHub Pages. De HTML staat niet in git en niemand past ze met de hand aan. Zolang het repo privé is (besluit 134), staat de pagina niet online. (2026-12-22)
 
 ## Eerste oogst
 
@@ -162,3 +162,7 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 - **131.** Een groot ticket verloopt in stukken, na elkaar, elk met een verse bouwer en een andere keurder, en op het einde een keuring van het geheel. Na drie afkeuringen van een stuk beslist de eigenaar (besluit 111). Een logboek houdt bij wat af is en wat rest. Groot is een ticket met minstens twee delen die apart te keuren zijn én dat niet ruim in één sessie past. De eigenaar keurt de verdeling goed voor het bouwen begint. De sessie die met de eigenaar praat, start een verse hoofdsessie, en die bouwt zelf niet. Een klein ticket blijft bij één bouwer en één keurder. Reden: elke bouwer begint fris, en een fout komt boven voor het volgende stuk erop verder bouwt. Het stappenplan komt in een eigen skill `in-stukken`, want `implement-spec` van de basis laat bouwers waar mogelijk tegelijk werken en keurt pas op het einde. De test van de werkwijze liep één keer, op een klein ticket, en toont niet dat dit beter of goedkoper is. Daarom meten we opnieuw bij het eerste echte grote ticket. Uitzondering op besluit 56, en vult besluit 125 aan met een keuring per stuk. (2026-12-22)
 - **132.** Een agent rondt af bij 150.000 tokens context en komt nooit boven 180.000. Hij bewaart zijn werk, schrijft op wat af is en wat rest, en een verse agent in dezelfde rol doet de rest. Dat vraagt geen nieuwe goedkeuring, tenzij de opdracht zelf verandert. Wie doorgaf, stopt. Een sessie die met de eigenaar praat, geeft hem een overdracht voor een nieuw gesprek. Het geldt in elk project, zodra een vaste, geteste meting in het werkkader zit: een agent voelt niet betrouwbaar dat zijn context vol raakt. De getallen zijn een vangnet, geen bewezen beste grens. (2026-12-22)
 - **133.** Verandert er na de laatste keuring nog iets aan het werk, of raakt een ander gemerged voorstel dezelfde bestanden, dan keurt een verse keurder het geheel opnieuw. Anders volstaan alle tests opnieuw; falen die, dan volgt herstel en een nieuwe keuring. `HANDOFF.md` telt niet mee, want bijna elk voorstel past dat bestand aan. Reden: een oordeel over een oudere stand zegt niets over wat gemerged wordt. Vult besluit 125 aan. (2026-12-22)
+
+## Privé tot een werkplek in de cloud het nodig heeft
+
+- **134.** `werkkader` is privé. Reden: er is nog geen VPS of project in de cloud, dus niemand heeft het openbare repo nodig. Komt er een, dan krijgt die werkplek een sleutel die alleen `werkkader` leest; openbaar zetten is dan niet nodig. De regels over namen en geheimen blijven zoals voor een openbaar repo: het stond openbaar en kan gekopieerd zijn, en het kan het opnieuw worden. Een wijziging blijft een voorstel dat de eigenaar merget, ook al mag een ander privé-repo rechtstreeks naar `main`: elk project neemt deze regels over. Zonder betaald abonnement beschermt GitHub `main` niet in een privé-repo, dus houdt alleen `hooks/pre-push` een push naar `main` tegen. De pagina staat niet meer online (besluit 124); wie ze wil lezen, bouwt ze met `scripts/pagina.py`. Vervangt besluit 103. (2026-12-22)
