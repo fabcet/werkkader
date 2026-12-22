@@ -148,6 +148,15 @@ def test_caveman_staat_standaard_aan(tmp_path):
     assert len(caveman["source"]["sha"]) == 40
 
 
+def test_elke_plugin_van_buiten_komt_via_https():
+    """De werkplek laat alleen http(s) door, en de bron "github" haalt een plugin via ssh op."""
+    catalogus = json.loads((WERKKADER / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    bronnen = [p["source"] for p in catalogus["plugins"] if p["source"] != "./"]
+
+    assert bronnen
+    assert all(b.get("url", "").startswith("https://") for b in bronnen), bronnen
+
+
 @pytest.mark.parametrize("klaar, repo", [(False, "repo"), (True, "leeg")], ids=["geen-klaar", "geen-git"])
 def test_start_wacht_zonder_setup(plek, klaar, repo):
     (plek.map / "leeg").mkdir()

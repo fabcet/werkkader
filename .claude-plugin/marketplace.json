@@ -9,7 +9,7 @@
     },
     {
       "name": "mattpocock-skills",
-      "source": { "source": "github", "repo": "mattpocock/skills", "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0" },
+      "source": { "source": "url", "url": "https://github.com/mattpocock/skills.git", "sha": "d1478fcb140db0b93c0c8df17bcfd311844749d0" },
       "description": "De basis: skills van Matt Pocock, vastgezet op v1.3.2 (2026-10-29)"
     },
     {
