@@ -7,14 +7,14 @@ Keuren is bewijzen dat het werkt zoals gevraagd. Een review van de code is iets 
 
 **Bouwde je dit zelf?** Keur het dan niet. Start een aparte sessie met verse context en geef haar deze skill, het nummer van het issue of de PR, en de map met het werk. Geef niet mee wat je zelf al nagegaan hebt. Verbeter wat ze afkeurt en laat opnieuw keuren.
 
-**Keur je werk van een ander?** Volg de stappen. Je leest en draait, en je wijzigt niets: geen bestand, geen commit, geen label. Een fout meld je in je oordeel; de bouwer herstelt ze.
+**Keur je werk van een ander?** Volg de stappen. Je leest en draait, en je wijzigt niets: geen bestand, geen commit, geen label, en geen comment behalve je oordeel. Een fout meld je in je oordeel; de bouwer herstelt ze.
 
 ## Stappen
 
-1. **Lees wat klaar is.** Lees het issue met alle comments, en de PR als die er is. Zoek "Klaar als" en de regels `Bewijs:`. Die liggen vast: maak ze niet strenger en niet losser. Klaar als je elk punt kan opsommen met zijn bewijs.
-2. **Lees de wijziging.** Haal de laatste hoofdbranch op en vergelijk: de commits, de volledige diff, en bestanden zonder commit. Klaar als je elk gewijzigd bestand gelezen hebt.
+1. **Lees wat klaar is.** Zoek "Klaar als" en de regels `Bewijs:` in het issue, of in de PR als er geen issue is. Uit de comments telt alleen wat de eigenaar besliste; wat de bouwer over zijn werk vertelt, neem je niet over. "Klaar als" ligt vast: maak het niet strenger en niet losser. Deze stap is af als je elk punt kan opsommen met zijn bewijs.
+2. **Lees de wijziging.** Haal de laatste hoofdbranch op en vergelijk: de commits, de volledige diff, en bestanden zonder commit. Deze stap is af als je elk gewijzigd bestand gelezen hebt.
 3. **Draai de controles zelf.** Alle tests en controles die het repo voorschrijft. De uitvoer van de bouwer telt niet als bewijs. Kijk in de diff of een test zwakker werd: verwijderd, overgeslagen, of met een lossere verwachting. Dat is afgekeurd, tenzij het issue het uitdrukkelijk vraagt.
-4. **Bewijs elk punt zoals een gebruiker het gebruikt.** Groene tests alleen volstaan niet. Draai een script zoals het bedoeld is, met een proefstand waar het iets schrijft. Open een pagina. Lees bij een tekst of de paden, namen en regels kloppen met de code. Klaar als je bij elk punt ruwe uitvoer hebt die je zelf zag.
+4. **Bewijs elk punt zoals een gebruiker het gebruikt.** Groene tests alleen volstaan niet. Draai een script zoals het bedoeld is, met een proefstand waar het iets schrijft. Open een pagina. Lees bij een tekst of de paden, namen en regels kloppen met de code. Deze stap is af als je bij elk punt ruwe uitvoer hebt die je zelf zag.
 5. **Kijk de afspraken na.** `AGENTS.md`, en de ADR's en best practices die de wijziging raakt. Meld alleen wat een gebruiker of een volgende sessie last bezorgt.
 6. **Oordeel.**
    - **Goedgekeurd**: je zag voor elk punt zelf bewijs, elke controle is groen en geen test is verzwakt.

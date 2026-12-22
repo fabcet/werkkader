@@ -61,7 +61,7 @@ De woorden komen uit [`GLOSSARY.md`](../GLOSSARY.md), het geheel staat in [`conc
 - **69.** Publieke voorbeeldrepo's zijn inspiratie: een vertrekpunt per soort project, in een korte lijst in `werkkader`. Een idee daaruit wordt pas een best practice na gebruik in een eigen project. (2026-12-12)
 - **70.** Een eis van één klant blijft in het repo van dat gebouw. Vraagt een klant van een ander gebouw hetzelfde, dan wordt ze een kandidaat voor het blok "gehost". Een eis die ook eigen projecten beter maakt, doorloopt de gewone toets. (2026-12-12)
 - **71.** Drie signalen tonen of het werkt: minder correcties per sessie, een nieuw project klaar binnen één sessie, en het aandeel lessen dat een tweede project bevestigt. De maandronde meldt ze (besluit 90). Daalt het aantal correcties niet na 3 maanden, dan herbekijken we het concept. (2026-12-12)
-- **72.** De volgorde was: concept, research naar bestaande frameworks, keuze van de basis, eerste oogst, rooktest, bouwen. Bouwen is gestart op 2026-12-21, de eerste oogst was klaar op 2026-12-22. (2026-12-12)
+- **72.** De volgorde was: concept, research naar bestaande frameworks, keuze van de basis, eerste oogst, rooktest, bouwen. Bouwen is gestart op 2026-12-21. De eerste oogst volgde op 2026-12-22. (2026-12-12)
 - **73.** De eerste oogst is één sessie op het huis. De agent toetst de regels, de best practices, de ADR's, het geheugen van de agent en de skills. Wat algemeen is, gaat als één voorstel naar de eigen laag. Daarna houdt het huis alleen het blok "alle projecten" en zijn eigen deel over. (2026-12-12)
 - **74.** Het werkkader stond stil tot de research klaar was. Dat is voorbij: het wordt gebouwd. Gehoste apps voor klanten wachten nog op de eigenaar. (2026-12-12)
 
@@ -144,7 +144,7 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 
 ## Eerste oogst
 
-- **125.** Een verifier met verse context keurt elk voorstel, met de skill `verifieren`. Zijn oordeel staat op de PR voor de eigenaar merget. Dat is de enige extra poort: geen bord, en geen script dat ze afdwingt. Reden: wie bouwt, ziet zijn eigen fouten niet, en een wijziging hier raakt elk project. Vult besluit 123 aan. (2026-12-22)
+- **125.** Een verifier met verse context keurt elk voorstel, met de skill `verifieren`. Zijn oordeel staat op de PR voor de eigenaar merget. Heeft het voorstel geen ticket, dan staat "Klaar als" in de PR. Dat is de enige extra poort: geen bord, en geen script dat ze afdwingt. Reden: wie bouwt, ziet zijn eigen fouten niet, en een wijziging hier raakt elk project. Vult besluit 123 aan. (2026-12-22)
 - **126.** De bron van een les is het project in gewone woorden en de maand: `Bron: het huis, 2026-12`. Geen naam van een repo, geen link en geen ticketnummer, want dit repo is openbaar. Wat erachter zit, houdt het project zelf bij. Daarna volgt `Laatst bevestigd: <datum>` (besluit 68). (2026-12-22)
-- **127.** Een les staat meteen in de best practices van het project zelf. Ze krijgt alleen een issue met het label `les` als ze ook elders kan gelden. Zo gaat geen les verloren, en leest de oogst alleen wat kans maakt. Vult besluit 66 aan. (2026-12-22)
+- **127.** Een les staat meteen in de best practices van het project zelf. Kan ze een controle, een test of een hook worden, dan wordt ze dat in de plaats (`afspraken/alle.md`). Ze krijgt alleen een issue met het label `les` als ze ook elders kan gelden. Zo gaat geen les verloren, en leest de oogst alleen wat kans maakt. Vult besluit 66 aan. (2026-12-22)
 - **128.** Het merkteken vervangt de Engelse regel die de skill `triage` van de basis boven elke comment vraagt. Een bewuste afwijking van de basis: twee tekens voor hetzelfde maken onduidelijk welke tekst van de eigenaar komt. (2026-12-22)
