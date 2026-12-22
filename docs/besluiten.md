@@ -145,7 +145,7 @@ Voor een metser die alleen werkt: de agents werken autonoom, de eigenaar observe
 ## Eerste oogst
 
 - **125.** Een verifier met verse context keurt elk voorstel, met de skill `verifieren`. Zijn oordeel staat op de PR voor de eigenaar merget. Heeft het voorstel geen ticket, dan staat "Klaar als" in de PR. Dat is de enige extra poort: geen bord, en geen script dat ze afdwingt. Reden: wie bouwt, ziet zijn eigen fouten niet, en een wijziging hier raakt elk project. Vult besluit 123 aan. (2026-12-22)
-- **126.** De bron van een les is het project in gewone woorden en de maand: `Bron: het huis, 2026-12`. Geen naam van een repo, geen link en geen ticketnummer, want dit repo is openbaar. Wat erachter zit, houdt het project zelf bij. Daarna volgt `Laatst bevestigd: <datum>` (besluit 68). (2026-12-22)
+- **126.** De bron van een les is het project in gewone woorden en de maand: `Bron: het huis, 2026-12`. Geen naam van een repo, geen link en geen ticketnummer, want dit repo stond openbaar en kan het opnieuw worden (besluit 134). Wat erachter zit, houdt het project zelf bij. Daarna volgt `Laatst bevestigd: <datum>` (besluit 68). (2026-12-22)
 - **127.** Een les staat meteen in de best practices van het project zelf. Kan ze een controle, een test of een hook worden, dan wordt ze dat in de plaats (`afspraken/alle.md`). Ze krijgt alleen een issue met het label `les` als ze ook elders kan gelden. Zo gaat geen les verloren, en leest de oogst alleen wat kans maakt. Vult besluit 66 aan. (2026-12-22)
 - **128.** Het merkteken vervangt de Engelse regel die de skill `triage` van de basis boven elke comment vraagt. Een bewuste afwijking van de basis: twee tekens voor hetzelfde maken onduidelijk welke tekst van de eigenaar komt. (2026-12-22)
 

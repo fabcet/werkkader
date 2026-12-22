@@ -56,7 +56,7 @@ def test_voorstel_bundelt_wat_de_toets_haalt_met_de_bron_op_een_eigen_tak(o):
     assert lessen.endswith("- **Meet eerst.** Dan pas wijzigen. Bron: het huis, 2026-12. Laatst bevestigd: 2026-12-22.")
     assert "Lees elke vorm." in lessen
     assert "Meet eerst." in o.tekst() and "Bron: het huis, 2026-12" in o.tekst()
-    # De tekst wordt openbaar: wat in het project blijft, staat er alleen als aantal in.
+    # De tekst kan openbaar worden: wat in het project blijft, staat er alleen als aantal in.
     assert "geldt alleen hier" not in o.tekst() and "geldt alleen hier" in uit.stdout
 
 
