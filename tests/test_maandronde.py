@@ -126,6 +126,14 @@ def test_een_best_practice_van_30_dagen_komt_niet_in_herbekijken(o):
     assert lijst(o)["herbekijken"] == []
 
 
+def test_van_ronde_tot_ronde_is_een_maand_ook_in_februari(o):
+    leg_les(o, "2027-02-02")
+
+    uit = o.draai("maandronde.py", "lijst", "--vandaag", "2027-03-02")
+
+    assert json.loads(uit.stdout)["herbekijken"] == ["Oud idee."]
+
+
 # Projecten met klanten
 
 def klanten(o):
@@ -168,3 +176,27 @@ def test_een_onleesbare_regel_in_de_klantprojecten_geeft_een_fout(o):
     uit = ronde(o, "lijst")
 
     assert uit.returncode == 2 and "regel 1" in uit.stderr
+
+
+def test_twee_projecten_met_dezelfde_bron_geven_een_fout(o):
+    (o.map / "klantprojecten").write_text("eigenaar/a = een praktijk\neigenaar/b = een praktijk\n", encoding="utf-8")
+
+    uit = ronde(o, "lijst")
+
+    assert uit.returncode == 2 and "een praktijk" in uit.stderr
+
+
+@pytest.mark.parametrize("tool", ["ExitPlanMode", "SendMessage", "TaskCreate", "EnterWorktree"])
+def test_ook_minder_bekende_tools_worden_gemeld(o, tool):
+    o.zet("skills/fout/SKILL.md", f"---\nname: fout\ndescription: x\n---\n\nGebruik {tool}.\n")
+    o.op_main()
+
+    assert lijst(o)["skills"] == {"fout": [tool]}
+
+
+def test_een_antwoord_van_github_in_een_andere_vorm_geeft_een_fout(o):
+    o.gh("api-releases", {"message": "anders"})
+
+    uit = ronde(o, "lijst")
+
+    assert uit.returncode == 2 and "Traceback" not in uit.stderr

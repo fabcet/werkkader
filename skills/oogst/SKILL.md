@@ -32,6 +32,8 @@ Een project oogst pas na `git config werkkader.oogst "<project in gewone woorden
 3. **Schrijf elke les die driemaal ja heeft**: een `onderwerp` (een bestaand bestand in `best-practices/`), een `titel` die zegt wat je doet, en de `les` in één of twee zinnen. Algemeen, zonder naam, repo, link of ticketnummer. Het script zet de bron en de datum.
 
    Staat dezelfde les er al, of geven twee projecten dezelfde? Gebruik dan letterlijk dezelfde titel: het script bevestigt ze, in plaats van een tweede te maken.
+
+   Spreekt een les een bestaande tegen, schrap dan niets. Zet beide titels in de PR onder "Herbekijken", met wat er gebeurde: de eigenaar kiest.
 4. **Alleen in de maandronde**: is er een nieuwe versie van de basis, lees dan op de link in de lijst wat er verandert. Vergelijk met `afspraken/`, `skills/` en `docs/besluiten.md`. Zet in `basis` wat er verandert en waar het botst, in gewone woorden. Botst er niets, zeg dat.
 5. **Schrijf de oordelen** in een bestand buiten het repo. Elke les uit de lijst krijgt precies één oordeel. De vorm staat bovenaan `../../scripts/leerlus.py`.
 6. **Dien in**: dezelfde opdracht met `voorstel` in plaats van `lijst`, met `--oordelen <bestand>` en `--tekst <bestand voor de PR>`. Weigert het script, verbeter dan het oordeel. Een verboden woord herschrijf je; de controle omzeil je nooit.

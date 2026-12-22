@@ -17,20 +17,18 @@ en waar het botst met de eigen laag, in gewone woorden. Pusht alleen een nieuwe 
 import dataclasses
 import datetime
 import json
-import os
-import pathlib
 import re
 import sys
 
 import leerlus
 
 RIJPTIJD = 14  # dagen, besluit 115
-HERBEKIJKEN = 31  # dagen, 1 maand: besluit 68
 BASIS = "mattpocock-skills"
 CATALOGUS = ".claude-plugin/marketplace.json"
 # Tools die alleen Claude Code kent (besluit 113). `Read`, `Write` en `Edit` alleen als los woord met hoofdletter.
 TOOLS = re.compile(
     r"\b(Claude Code|subagents?|Bash|Read|Write|Edit|MultiEdit|Grep|Glob|Agent|Task|Skill-tool|WebFetch|WebSearch"
+    r"|EnterPlanMode|ExitPlanMode|EnterWorktree|ExitWorktree|SendMessage|Task[A-Z]\w+|ToolSearch"
     r"|AskUserQuestion|TodoWrite|NotebookEdit|mcp__\w+|subagent_type|allowed-tools)\b"
 )
 
@@ -45,22 +43,6 @@ def maand(tekst, vandaag):
     else:
         van = (vandaag.replace(day=1) - datetime.timedelta(days=1)).replace(day=1)
     return f"{van:%Y-%m}", van, (van + datetime.timedelta(days=31)).replace(day=1)
-
-
-def klantprojecten():
-    pad = pathlib.Path(os.environ.get("WERKKADER_KLANTPROJECTEN")
-                       or pathlib.Path.home() / ".config/werkkader/klantprojecten")
-    if not pad.exists():
-        return []
-    uit = []
-    for nr, regel in enumerate(pad.read_text(encoding="utf-8").splitlines(), 1):
-        if not regel.strip() or regel.startswith("#"):
-            continue
-        m = re.fullmatch(r"\s*([\w.-]+/[\w.-]+)\s*=\s*(.+?)\s*", regel)
-        if not m:
-            raise leerlus.Fout(f"klantprojecten, regel {nr}: verwacht `eigenaar/repo = een praktijk`")
-        uit.append(m.groups())
-    return uit
 
 
 def versie(tag):
@@ -110,12 +92,15 @@ def skills_met_tool(map_):
 
 
 def te_herbekijken(map_, vandaag):
-    return [les for les in leerlus.lees_lessen(map_) if (vandaag - les.datum).days >= HERBEKIJKEN]
+    """Een kalendermaand niet bevestigd (besluit 68), zodat een les van de vorige ronde er in elke maand bij is."""
+    def maanden(d):
+        return (vandaag.year - d.year) * 12 + vandaag.month - d.month - (vandaag.day < d.day)
+    return [les for les in leerlus.lees_lessen(map_) if maanden(les.datum) >= 1]
 
 
 def werk(args):
     periode, van, tot = maand(args.maand, args.vandaag)
-    lijst = [k for repo, bron in klantprojecten() for k in leerlus.kandidaten(repo, bron, van, tot)]
+    lijst = [k for repo, bron in leerlus.klantprojecten() for k in leerlus.kandidaten(repo, bron, van, tot)]
     with leerlus.werkboom(args.werkkader) as map_:
         basis, skills = nieuwe_basis(map_, args.vandaag), skills_met_tool(map_)
         if args.wat == "lijst":
@@ -147,7 +132,7 @@ def werk(args):
         if skills:
             delen["Skills met een tool van één agent"] = [f"- `{s}`: {', '.join(t)}." for s, t in skills.items()]
         tak = f"voorstel/maandronde/{periode}"
-        gelukt = leerlus.dien_in(map_, tak, f"Maandronde {periode}", delen, args.tekst)
+        gelukt = leerlus.dien_in(map_, tak, f"Maandronde {periode}", delen, args.tekst, [k.repo for k in lijst])
     leerlus.toon_gebleven(gebleven)
     for skill, tools in skills.items():
         print(f"skill {skill} noemt een tool van één agent: {', '.join(tools)}")

@@ -2,7 +2,7 @@
 
 Eén manier van werken voor elk project. De principes staan bovenaan de [`README.md`](../README.md), de besluiten met hun reden in [`besluiten.md`](besluiten.md), de woorden in [`GLOSSARY.md`](../GLOSSARY.md). Een getal tussen haakjes is een besluit.
 
-**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de rijptijd van het werkkader zelf en de getekende uitgave.
+**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de drie signalen in de maandronde (71), de rijptijd van het werkkader zelf en de getekende uitgave.
 
 ## Visie
 

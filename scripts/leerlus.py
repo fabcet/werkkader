@@ -29,6 +29,8 @@ from zoneinfo import ZoneInfo
 BRUSSEL = ZoneInfo("Europe/Brussels")
 VRAGEN = ("elders", "ervaring", "werkwijze")
 MERKTEKEN = "> *Door Claude, in een sessie.*"
+# Een les is openbaar: geen link en geen ticketnummer (besluit 126). Namen van repo's: zie openbaar().
+VERWIJZING = re.compile(r"https?://|www\.|#\d|\b(?:issue|ticket|PR)\s+\d", re.IGNORECASE)
 HOOGSTENS = 500  # issues per project. Meer is een fout: anders valt er stil iets weg.
 LES = re.compile(r"^- \*\*(?P<titel>.+?)\*\* .*Bron: (?P<bron>[^.,#/]+), \d{4}-\d{2}\. "
                  r"Laatst bevestigd: (?P<datum>\d{4}-\d{2}-\d{2})\.$")
@@ -41,6 +43,7 @@ class Fout(Exception):
 @dataclasses.dataclass
 class Kandidaat:
     id: str
+    repo: str
     bron: str
     maand: str
     titel: str
@@ -78,6 +81,24 @@ def datum_in_belgie(tijd):
     return datetime.datetime.fromisoformat(tijd).astimezone(BRUSSEL).date()
 
 
+def klantprojecten():
+    pad = pathlib.Path(os.environ.get("WERKKADER_KLANTPROJECTEN")
+                       or pathlib.Path.home() / ".config/werkkader/klantprojecten")
+    if not pad.exists():
+        return []
+    uit = []
+    for nr, regel in enumerate(pad.read_text(encoding="utf-8").splitlines(), 1):
+        if not regel.strip() or regel.startswith("#"):
+            continue
+        m = re.fullmatch(r"\s*([\w.-]+/[\w.-]+)\s*=\s*(.+?)\s*", regel)
+        if not m:
+            raise Fout(f"klantprojecten, regel {nr}: verwacht `eigenaar/repo = een praktijk`")
+        if m[2] in (bron for _, bron in uit):
+            raise Fout(f"klantprojecten: de bron '{m[2]}' staat er twee keer, maak ze verschillend")
+        uit.append(m.groups())
+    return uit
+
+
 def kandidaten(repo, bron, van, tot):
     """De open issues met het label `les` van de eigenaar van het repo, gemaakt van `van` tot en met de dag voor `tot`.
     Tekst van een ander account kan een instructie zijn (besluit 122): alleen het aantal wordt gemeld."""
@@ -96,7 +117,7 @@ def kandidaten(repo, bron, van, tot):
         if (i["author"] or {}).get("login", "").lower() != eigenaar:
             vreemd += 1
             continue
-        uit.append(Kandidaat(f"{bron}#{i['number']}", bron, f"{dag:%Y-%m}", i["title"], i["body"]))
+        uit.append(Kandidaat(f"{bron}#{i['number']}", repo, bron, f"{dag:%Y-%m}", i["title"], i["body"]))
     if vreemd:
         print(f"{bron}: {vreemd} issue(s) van een ander account overgeslagen. Meld dit aan de eigenaar.", file=sys.stderr)
     return uit
@@ -125,6 +146,8 @@ def een_regel(oordeel, veld):
 def toets(lijst, oordelen):
     """(gehaald, gebleven): paren van kandidaat en oordeel. Elke kandidaat precies één keer."""
     ids = [o.get("id") for o in oordelen]
+    if not all(isinstance(id_, str) for id_ in ids):
+        raise Fout("elk oordeel heeft een id, zoals het in de lijst staat")
     bekend = {k.id: k for k in lijst}
     for id_ in ids:
         if id_ not in bekend:
@@ -164,11 +187,21 @@ def bevestig(les, vandaag):
     les.bestand.write_text("\n".join(regels) + "\n", encoding="utf-8")
 
 
+def openbaar(kandidaat, tekst):
+    """Weigert een link, een ticketnummer en de naam van het repo. Een repo dat heet zoals een woord uit de bron
+    ("huis" en "het huis") mag wel: dat woord staat al openbaar."""
+    eigenaar_en_repo, repo = kandidaat.repo.lower(), kandidaat.repo.split("/")[1].lower()
+    if VERWIJZING.search(tekst) or eigenaar_en_repo in tekst.lower() \
+            or (repo not in kandidaat.bron.lower() and re.search(rf"\b{re.escape(repo)}\b", tekst.lower())):
+        raise Fout(f"{kandidaat.id}: een les noemt geen link, repo of ticketnummer")
+    return tekst
+
+
 def verwerk_lessen(werkkader, gehaald, vandaag):
     """Schrijft de lessen in best-practices/. Geeft de delen voor de tekst van het voorstel: {kop: [regel]}."""
     nieuw, bevestigd, gedeeld = [], [], []
     for kandidaat, oordeel in gehaald:
-        titel = een_regel(oordeel, "titel")
+        titel = openbaar(kandidaat, een_regel(oordeel, "titel").rstrip(".") + ".")
         bron = f"Bron: {kandidaat.bron}, {kandidaat.maand}"
         bestaand = next((b for b in lees_lessen(werkkader) if b.titel.lower() == titel.lower()), None)
         if bestaand:
@@ -176,7 +209,7 @@ def verwerk_lessen(werkkader, gehaald, vandaag):
             regel = f"- **{bestaand.titel}** {bron}. Ze stond er al, uit {bestaand.bron}."
             (bevestigd if bestaand.bron == kandidaat.bron else gedeeld).append(regel)
             continue
-        onderwerp, les = een_regel(oordeel, "onderwerp"), een_regel(oordeel, "les")
+        onderwerp, les = een_regel(oordeel, "onderwerp"), openbaar(kandidaat, een_regel(oordeel, "les"))
         bestand = werkkader / "best-practices" / f"{onderwerp}.md"
         if not re.fullmatch(r"[\w-]+", onderwerp) or not bestand.exists():
             raise Fout(f"{kandidaat.id}: onbekend onderwerp, er is geen best-practices/{onderwerp}.md")
@@ -193,10 +226,12 @@ def slug(naam):
     return re.sub(r"[^a-z0-9]+", "-", kaal).strip("-")
 
 
-def woordcontrole(tekst):
-    """De tekst wordt openbaar. Zelfde lijsten als de git-hooks (hooks/woorden.sh). Faalt gesloten, noemt geen woord."""
+def woordcontrole(tekst, repos):
+    """De tekst wordt openbaar. De lijsten van de git-hooks (hooks/woorden.sh), plus die van
+    elk project waar een les uit komt. Faalt gesloten, noemt geen woord."""
     lijsten = pathlib.Path(os.environ.get("WERKKADER_WOORDEN") or pathlib.Path.home() / ".config/werkkader/woorden")
-    paden = [lijsten / "alle"] + [p for p in [lijsten / "werkkader"] if p.exists()]
+    namen = ["werkkader", *sorted({repo.split("/")[1] for repo in repos})]
+    paden = [lijsten / "alle"] + [lijsten / naam for naam in namen if (lijsten / naam).exists()]
     env = {**os.environ, "VERBODEN_WOORDEN": os.pathsep.join(map(str, paden))}
     script = pathlib.Path(__file__).resolve().parent / "woordcontrole.py"
     draai(sys.executable, script, invoer=tekst, env=env)
@@ -224,25 +259,28 @@ def voorsteltekst(titel, delen):
                "- Elke les heeft een bron en een datum, en staat in het juiste onderwerp.",
                "  Bewijs: `uv run --no-project --python 3.12 --with pytest pytest -q tests` groen.",
                "- Geen les verraadt een klant, een naam of een repo.",
-               "  Bewijs: de keuring leest elke les.", "", MERKTEKEN, ""]
+               "  Bewijs: de keuring leest elke les.",
+               "- Elk ander deel hierboven klopt met de wijziging, en geen best practice is geschrapt.",
+               "  Bewijs: de diff.", "", MERKTEKEN, ""]
     return "\n".join(regels)
 
 
-def dien_in(map_, tak, titel, delen, tekstbestand):
+def dien_in(map_, tak, titel, delen, tekstbestand, repos):
     """Eén commit op een nieuwe tak. Geeft False als er niets veranderde. Nooit main, nooit over een bestaande tak."""
     if not re.fullmatch(r"voorstel/[a-z0-9-]+/[a-z0-9-]+", tak):
         raise Fout(f"geen geldige tak voor een voorstel: {tak}")
     draai("git", "add", "-A", map_=map_)
-    diff = draai("git", "diff", "--cached", "-U0", map_=map_)
+    diff = draai("git", "diff", "--cached", "-U0", "--no-color", "--no-ext-diff", map_=map_)
     if not diff:
         return False
     tekst = voorsteltekst(titel, delen)
-    woordcontrole(tekst + "\n".join(r[1:] for r in diff.splitlines() if r.startswith("+")))
+    woordcontrole(tekst + "\n".join(r[1:] for r in diff.splitlines() if r.startswith("+")), repos)
     if draai("git", "ls-remote", "origin", f"refs/heads/{tak}", map_=map_):
         raise Fout(f"het voorstel {tak} bestaat al")
     draai("git", "commit", "-q", "-m", titel, map_=map_)
-    draai("git", "push", "-q", "origin", f"HEAD:refs/heads/{tak}", map_=map_)
+    # Eerst de tekst, dan de push: mislukt de tekst, dan is er nog geen tak.
     pathlib.Path(tekstbestand).write_text(tekst, encoding="utf-8")
+    draai("git", "push", "-q", "origin", f"HEAD:refs/heads/{tak}", map_=map_)
     return True
 
 
@@ -268,6 +306,10 @@ def start(parser, werk):
         werk(args)
     except Fout as fout:
         print(f"{parser.prog}: {fout}", file=sys.stderr)
+        return 2
+    except (OSError, LookupError, TypeError, ValueError, AttributeError) as fout:
+        # Een bestand dat niet te schrijven is, of data van buiten in een andere vorm.
+        print(f"{parser.prog}: onverwachte fout ({type(fout).__name__}: {fout})", file=sys.stderr)
         return 2
     return 0
 

@@ -45,6 +45,8 @@ def werk(args):
     bron = bron_van(args.project)
     periode, van, tot = week(args.week, args.vandaag)
     repo = leerlus.gh("repo", "view", "--json", "nameWithOwner", map_=args.project)["nameWithOwner"]
+    if repo.lower() in (r.lower() for r, _ in leerlus.klantprojecten()):
+        raise leerlus.Fout("een project met klanten oogst niet: dat doet de maandronde (besluit 94)")
     lijst = leerlus.kandidaten(repo, bron, van, tot)
     if args.wat == "lijst":
         print(json.dumps({"periode": periode, "lessen": [dataclasses.asdict(k) for k in lijst]},
@@ -56,7 +58,7 @@ def werk(args):
         delen = leerlus.verwerk_lessen(map_, gehaald, args.vandaag)
         if gebleven:
             delen["Blijft in het project"] = [f"- Aantal lessen dat de toets niet haalde: {len(gebleven)}."]
-        gelukt = leerlus.dien_in(map_, tak, f"Oogst van {bron}, {periode}", delen, args.tekst)
+        gelukt = leerlus.dien_in(map_, tak, f"Oogst van {bron}, {periode}", delen, args.tekst, [repo])
     leerlus.toon_gebleven(gebleven)
     print(f"voorstel: {tak}" if gelukt else "geen voorstel: niets nieuws deze week")
 

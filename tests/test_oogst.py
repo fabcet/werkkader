@@ -147,3 +147,66 @@ def test_de_clone_blijft_zoals_ze_was(o):
     assert o.git(o.clone, "status", "--porcelain") == "?? eigen-werk.txt"
     assert o.git(o.clone, "branch", "--format=%(refname:short)") == "main"
     assert len(o.git(o.clone, "worktree", "list").splitlines()) == 1
+
+
+@pytest.mark.parametrize("les", ["Zie https://voorbeeld.be/x.", "Zie eigenaar/huis.", "Zoals in #12.", "Zie ticket 12."],
+                         ids=["link", "repo", "nummer", "ticket"])
+def test_een_les_met_een_link_repo_of_ticketnummer_wordt_geweigerd(o, les):
+    uit = oogst(o, "voorstel", oordelen={"lessen": [oordeel("het huis#1", les=les), oordeel("het huis#2")]})
+
+    assert uit.returncode == 2 and "het huis#1" in uit.stderr
+    assert o.takken() == ["main"]
+
+
+def test_ook_de_eigen_woordenlijst_van_het_project_telt(o):
+    (o.map / "woorden" / "huis").write_text("Kwikstaart\n", encoding="utf-8")
+
+    uit = oogst(o, "voorstel", oordelen={"lessen": [oordeel("het huis#1", les="Vraag Kwikstaart."),
+                                                    oordeel("het huis#2")]})
+
+    assert uit.returncode == 2 and "Kwikstaart" not in uit.stderr
+    assert o.takken() == ["main"]
+
+
+def test_kleur_in_de_git_config_omzeilt_de_woordcontrole_niet(o):
+    o.git(o.clone, "config", "--global", "color.ui", "always")
+
+    uit = oogst(o, "voorstel", oordelen={"lessen": [oordeel("het huis#1", les="Vraag Zilverberg."),
+                                                    oordeel("het huis#2")]})
+
+    assert uit.returncode == 2
+    assert o.takken() == ["main"]
+
+
+def test_een_project_met_klanten_oogst_niet(o):
+    (o.map / "klantprojecten").write_text("eigenaar/huis = een praktijk\n", encoding="utf-8")
+
+    uit = oogst(o, "voorstel", oordelen=goed_en_niet())
+
+    assert uit.returncode == 2 and "klanten" in uit.stderr
+    assert o.takken() == ["main"]
+
+
+def test_zonder_plek_voor_de_tekst_komt_er_geen_tak(o):
+    (o.map / "voorstel.md").mkdir()
+
+    uit = oogst(o, "voorstel", oordelen=goed_en_niet())
+
+    assert uit.returncode == 2 and "Traceback" not in uit.stderr
+    assert o.takken() == ["main"]
+
+
+def test_een_titel_zonder_punt_bevestigt_ook(o):
+    o.zet("best-practices/scripts.md", "# Scripts\n\n- **Meet eerst.** Oud. Bron: het huis, 2026-11. "
+                                       "Laatst bevestigd: 2026-11-30.\n")
+    o.op_main()
+
+    oogst(o, "voorstel", oordelen={"lessen": [oordeel("het huis#1", titel="Meet eerst"), oordeel("het huis#2")]})
+
+    assert o.lees(WEEK, "best-practices/scripts.md").lower().count("meet eerst") == 1
+
+
+def test_een_id_dat_geen_tekst_is_geeft_een_fout(o):
+    uit = oogst(o, "voorstel", oordelen={"lessen": [oordeel(["het huis#1"])]})
+
+    assert uit.returncode == 2 and "Traceback" not in uit.stderr
