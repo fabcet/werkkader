@@ -15,6 +15,9 @@ _Avoid_: persoonlijke laag, overlay
 **Leerlus**: Hoe een les uit een project een best practice in de eigen laag wordt: opmerken, toetsen, oogsten, aanvaarden door de eigenaar, doorgroeien en vergeten.
 _Avoid_: feedbacklus
 
+**Misloop**: Een sessie die niet deed wat de eigenaar verwachtte. De skill `misloop` zoekt de oorzaak in het verslag van die sessie, met een vindplaats per bevinding; `retro` stelt daarna de verbetering voor (besluit 129).
+_Avoid_: incident, bug (dat is een fout in de code)
+
 **Kandidaat-les**: Een issue met het label `les` in het eigen project: iets wat de agent leerde uit een correctie, een mislukte aanpak, een ticket dat veel langer liep, of "onthoud dit". Alleen als de les ook elders kan gelden. Wacht op de oogst (besluiten 66 en 127).
 _Avoid_: lesson learned, notitie
 
