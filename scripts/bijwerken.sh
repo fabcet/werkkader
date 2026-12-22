@@ -18,7 +18,10 @@ stap() {
 
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || stap "map van de sessie" false
 stap "git fetch" git fetch origin
-stap "git merge --ff-only" git merge --ff-only origin/main
+# Exit 1: de sessie heeft eigen commits, normaal bij hervatten. Dan geen merge, wel de catalogus en de plugins.
+# Bij een andere fout proberen we de merge toch: die meldt dan wat er misloopt.
+git merge-base --is-ancestor HEAD origin/main >/dev/null 2>&1
+[ $? -eq 1 ] || stap "git merge --ff-only" git merge --ff-only origin/main
 stap "catalogus" claude plugin marketplace update werkkader
 stap "plugin werkkader" claude plugin update werkkader@werkkader
 stap "plugin mattpocock-skills" claude plugin update mattpocock-skills@werkkader

@@ -57,6 +57,12 @@ def bijwerken(plek, **env):
     return plek.draai(BIJWERKEN, **{"WERKKADER_BIJWERKEN": "1", "CLAUDE_PROJECT_DIR": str(plek.repo), **env})
 
 
+PLUGINS_BIJGEWERKT = [
+    "plugin marketplace update werkkader", "plugin update werkkader@werkkader",
+    "plugin update mattpocock-skills@werkkader", "plugin install caveman@werkkader",
+    "plugin update caveman@werkkader"]
+
+
 def test_bijwerken_zet_de_worktree_op_origin_main_en_werkt_de_plugins_bij(plek):
     plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
 
@@ -64,10 +70,21 @@ def test_bijwerken_zet_de_worktree_op_origin_main_en_werkt_de_plugins_bij(plek):
 
     assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
     assert plek.git(plek.repo, "rev-parse", "HEAD") == plek.git(plek.map / "bron", "rev-parse", "HEAD")
-    assert [r.split(": ", 1)[1] for r in plek.log()] == [
-        "plugin marketplace update werkkader", "plugin update werkkader@werkkader",
-        "plugin update mattpocock-skills@werkkader", "plugin install caveman@werkkader",
-        "plugin update caveman@werkkader"]
+    assert [r.split(": ", 1)[1] for r in plek.log()] == PLUGINS_BIJGEWERKT
+
+
+@pytest.mark.parametrize("main_verder", [True, False], ids=["main-verder", "main-gelijk"])
+def test_bijwerken_met_eigen_commits_slaat_alleen_de_merge_over(plek, main_verder):
+    if main_verder:
+        plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
+    plek.git(plek.repo, "commit", "-q", "--allow-empty", "-m", "eigen werk")
+    eigen = plek.git(plek.repo, "rev-parse", "HEAD")
+
+    uit = bijwerken(plek)
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+    assert plek.git(plek.repo, "rev-parse", "HEAD") == eigen
+    assert [r.split(": ", 1)[1] for r in plek.log()] == PLUGINS_BIJGEWERKT
 
 
 def test_bijwerken_doet_niets_zonder_de_schakelaar(plek):
@@ -82,8 +99,11 @@ def faalt_fetch(plek):
 
 
 def faalt_merge(plek):
-    plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
-    plek.git(plek.repo, "commit", "-q", "--allow-empty", "-m", "eigen werk")
+    """Geen eigen commits, wel een bestand buiten git dat de merge zou overschrijven."""
+    (plek.map / "bron" / "bestand").write_text("van main\n", encoding="utf-8")
+    plek.git(plek.map / "bron", "add", "bestand")
+    plek.git(plek.map / "bron", "commit", "-q", "-m", "twee")
+    (plek.repo / "bestand").write_text("van de sessie\n", encoding="utf-8")
 
 
 @pytest.mark.parametrize("breek, faalt, reden", [
