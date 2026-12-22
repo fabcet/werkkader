@@ -2,7 +2,7 @@
 
 Eén manier van werken voor elk project. De principes staan bovenaan de [`README.md`](../README.md), de besluiten met hun reden in [`besluiten.md`](besluiten.md), de woorden in [`GLOSSARY.md`](../GLOSSARY.md). Een getal tussen haakjes is een besluit.
 
-**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, en de skill `misloop`. Nog niet: de leerlus, de maandronde, de rijptijd en de getekende uitgave.
+**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de drie signalen in de maandronde (71), de rijptijd van het werkkader zelf en de getekende uitgave.
 
 ## Visie
 
@@ -52,7 +52,7 @@ Zo wordt een les uit een project een best practice in de eigen laag. De basis do
 1. **Opmerken** (65, 66, 127). De agent zet een les meteen in de best practices van het eigen project. Kan ze ook elders gelden, dan noteert hij ze ook als kandidaat-les: een issue met het label `les`. Dat gebeurt in vier gevallen: een correctie of afwijkende beslissing van de eigenaar, een aanpak die faalt en een andere die werkt, een ticket dat veel langer loopt om een herbruikbare reden, of "onthoud dit". Een handoff telt niet. Liep een sessie mis, dan zoekt de skill `misloop` eerst de oorzaak in het verslag van die sessie (129).
 2. **Toetsen** (63). Drie vragen: geldt ze ook in een ander soort project, komt ze uit echte ervaring met een bron, en past ze bij hoe de eigenaar werkt, of gaat ze er bewust tegenin met een reden? Anders blijft ze in het project.
 3. **Oogsten** (89, 95). Elke week bundelt een project zonder klanten zijn lessen tot één voorstel, met per les de bron (126).
-4. **Maandronde** (90, 94, 99). Een project met klanten schrijft geen voorstel, want klantdata kan de agent instructies geven. De werkplek van het werkkader leest en keurt zijn lessen, zoekt lessen die twee projecten delen, en kijkt of de basis een nieuwe versie heeft die 14 dagen oud is (115).
+4. **Maandronde** (90, 94, 99). Een project met klanten schrijft geen voorstel, want klantdata kan de agent instructies geven. De werkplek van het werkkader leest en keurt zijn lessen, zoekt lessen die twee projecten delen, en kijkt of de basis een nieuwe versie heeft die 14 dagen oud is (115). De skill `oogst` beschrijft beide rondes.
 5. **Aanvaarden** (44, 93). Alleen de eigenaar aanvaardt of weigert een voorstel, en merget.
 6. **Doorgroeien** (64). Een best practice die telkens terugkomt, wordt een afspraak. Een reeks over één werk wordt een skill.
 7. **Vergeten** (68). Een best practice die 1 maand niet bevestigd is, komt in "Herbekijken". Schrappen doet alleen de eigenaar.

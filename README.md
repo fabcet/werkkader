@@ -23,7 +23,7 @@ Geen namen en geen geheimen in deze repo: ze is openbaar.
 - `afspraken/`: harde regels, als blok in de `AGENTS.md` van elke repo. Altijd geladen, dus kort. `alle.md` voor elk project, `gehost.md` voor elk project dat online staat.
 - `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd". De skill `best-practices` wijst per onderwerp het bestand aan: een nieuw bestand krijgt daar een regel.
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
-- `scripts/`: wat de afspraken technisch afdwingt.
+- `scripts/`: wat de afspraken technisch afdwingt, en de leerlus.
 - `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en de hooks van de plugin: `hooks.json`, met `eenrichting` (zie Hook tegen wat niet terug te draaien is) en het bijwerken (zie Werkplek).
 - `docs/`: het concept, de metafoor en de besluiten, met de platen in `docs/platen/`.
 - `docs/adr/`: beslissingen die moeilijk terug te draaien zijn.
@@ -105,6 +105,23 @@ Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`
 
 De clone van werkkader is de map boven `core.hooksPath`: daaruit draaien de git-hooks. Staat ze op `main`, dan zet de hook ze op de laatste `origin/main`, alleen fast-forward en nooit met een reset, stash of force. Bestanden buiten git blijven staan. Staat ze op een andere branch, heeft ze eigen commits terwijl `origin/main` verder staat, of mislukt het ophalen of bijwerken, dan blijft ze zoals ze was. De ene regel noemt dan de reden en de commit van de clone. Zonder `core.hooksPath`, of als die niet naar een clone van werkkader wijst, slaat de hook deze stap stil over.
 
+## Leerlus
+
+Een kandidaat-les is een issue met het label `les` in het eigen project. De skill `oogst` keurt ze en maakt er een voorstel van, met twee scripts:
+
+```sh
+uv run --no-project --python 3.12 python scripts/oogst.py lijst <project>   # elke week, in een project zonder klanten
+uv run --no-project --python 3.12 python scripts/maandronde.py lijst        # elke maand, op de werkplek van het werkkader
+```
+
+- Met `voorstel` in plaats van `lijst` bundelt het script de gekeurde lessen op een nieuwe tak. Het pusht nooit naar `main` en nooit over een bestaande tak. De woordcontrole gaat eerst over de tekst, ook met de eigen lijst van het project: zonder lijst geen voorstel. Een les met een link, een repo of een ticketnummer weigert het.
+- Een project oogst pas na `git config werkkader.oogst "<project in gewone woorden>"`. Een project met klanten zet dat nooit.
+- Alleen issues van de eigenaar van het repo tellen.
+- De maandronde leest de projecten met klanten uit `~/.config/werkkader/klantprojecten` (of `$WERKKADER_KLANTPROJECTEN`), buiten git, met per regel `eigenaar/repo = een praktijk`. Zonder bestand zijn er geen.
+- De maandronde stelt een nieuwe versie van de basis voor na de rijptijd, zet een best practice die een maand niet bevestigd is in "Herbekijken" met een nieuwe datum, en meldt een skill die een tool noemt die maar één agent kent.
+
+De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tweede dag van elke maand. De geplande taak van een oogst hoort in het project zelf.
+
 ## Pagina
 
 `scripts/pagina.py` maakt één HTML-pagina uit de principes hierboven, `docs/` en `GLOSSARY.md`, met de platen erin. Ze bevat geen scripts en laadt niets van buiten. Een GitHub Action bouwt ze bij elke merge naar `main` en zet ze op <https://fabcet.github.io/werkkader/>.
@@ -117,6 +134,6 @@ Pas de Markdown aan, nooit de HTML. Een link naar een bestand, kop of besluit da
 
 ## Wijzigen
 
-Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Een aparte sessie met verse context keurt het met de skill `verifieren` en zet haar oordeel op de PR. Daarna aanvaardt en merget alleen de eigenaar.
+Een wijziging komt als voorstel, op een eigen tak per voorstel (`voorstel/<project>/<jaar>-w<week>`, `voorstel/maandronde/<jaar>-<maand>` of `voorstel/<onderwerp>`), nooit rechtstreeks op `main`. Een aparte sessie met verse context keurt het met de skill `verifieren` en zet haar oordeel op de PR. Daarna aanvaardt en merget alleen de eigenaar.
 
 Tickets staan in de issues van dit repo, met de vijf triage-labels en een "Klaar als" met bewijs. Iedereen mag een issue openen; een agent voert alleen uit wat van de eigenaar komt (`AGENTS.md`).

@@ -1,16 +1,14 @@
 """skills/ en best-practices/: elk bestand is bereikbaar, elke les heeft een bron, geen tool van één agent."""
 import pathlib
 import re
+import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 LESSEN = sorted((REPO / "best-practices").glob("*.md"))
 SKILLS = sorted((REPO / "skills").glob("*/SKILL.md"))
 WIJZER = REPO / "skills" / "best-practices" / "SKILL.md"
-# Tools die alleen Claude Code kent (besluit 113). `Read`, `Write` en `Edit` alleen als los woord met hoofdletter.
-TOOLS = re.compile(
-    r"\b(Claude Code|subagents?|Bash|Read|Write|Edit|MultiEdit|Grep|Glob|Agent|Task|Skill-tool|WebFetch|WebSearch"
-    r"|AskUserQuestion|TodoWrite|NotebookEdit|mcp__\w+|subagent_type|allowed-tools)\b"
-)
+sys.path.insert(0, str(REPO / "scripts"))
+from maandronde import TOOLS  # noqa: E402  Eén lijst: de maandronde meldt met dezelfde.
 
 
 def test_de_wijzer_en_de_map_zijn_gelijk():
