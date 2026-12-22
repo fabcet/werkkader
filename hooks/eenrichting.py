@@ -35,12 +35,17 @@ WEIGER_BASH: tuple[tuple[str, str], ...] = (
     (r"\bgh\s+release\s+(?!(list|view|download)\b)", "een release maken of wijzigen (publiceren)"),
     (r"\bgh\s+(secret|variable)\s+(?!list\b)", "een secret of variabele zetten of wissen"),
     (r"\bgh\s+pr\s+merge\b", "een pull request mergen"),
+    (r"\bgh\s+pr\s+close\b[^|;&\n]*\s(-d|--delete-branch)\b", "een tak op GitHub wissen"),
     (r"\bgh\s+gist\s+(?!(list|view)\b)", "een gist publiceren of wissen"),
-    (r"\bgh\s+auth\s+(token|refresh|logout|login)\b", "het token van GitHub tonen of wijzigen"),
+    (r"\bgh\s+auth\s+(token\b|refresh\b|logout\b|login\b|status\b[^|;&\n]*\s(-t|--show-token)\b)",
+     "het token van GitHub tonen of wijzigen"),
     (r"\bgh\s+(label|project|run|cache|ssh-key|gpg-key|ruleset|workflow)\s+(delete|remove|disable)\b",
      "iets op GitHub verwijderen"),
-    (r"\bgh\s+api\b.*(-X|--method)\s*=?\s*['\"]?(DELETE|PUT|PATCH)\b", "gh api met DELETE, PUT of PATCH"),
-    (r"\bgit\b[^|;&]*\bpush\b[^|;&]*(\s(-f|--force\S*|--delete|-d|--mirror|--all|--tags|--prune)\b|\s[:+]\S)",
+    (r"\bgh\s+api\b[\s\S]*(-X|--method)\s*=?\s*['\"]?(DELETE|PUT|PATCH)\b", "gh api met DELETE, PUT of PATCH"),
+    (r"\bgh\s+api\s+graphql\b[\s\S]*\bmutation\b[\s\S]*\b(delete|archive|transfer|merge)\w+",
+     "iets op GitHub verwijderen, archiveren, verhuizen of mergen"),
+    (r"\bgit\b[^|;&]*\bpush\b[^|;&]*(\s(-[nquv46]*[fd][nquvfd46]*|--force\S*|--delete|--mirror|--all|--tags|--prune)\b"
+     r"|\s['\"]?[:+]\S)",
      "git push die geschiedenis overschrijft of een tak wist"),
 )
 
@@ -56,29 +61,52 @@ TEKST_HEREDOC = re.compile(rf"""^\s*(?:cat(?:\s+>>?\s*(?P<doel1>{BESTAND}))?|tee
 # Wordt de tekst toch uitgevoerd (een interpreter na de heredoc, of het geschreven bestand als opdracht), dan
 # blijft hij staan. "naam.sh" is zelf geen sh: ervoor staat een punt.
 UITVOERDER = re.compile(r"(?<![\w./-])(?:bash|sh|zsh|dash|ksh|fish|python[\d.]*|perl|ruby|node|deno|eval|source"
-                        r"|exec|xargs|uv|env|sudo)(?![\w.-])|(?:^|[;&|(])\s*\.\s+\S", re.MULTILINE)
+                        r"|exec|xargs|uv|env|sudo|timeout|nohup|setsid)(?![\w.-])|(?:^|[;&|(])\s*\.\s+\S", re.MULTILINE)
 
-RM = re.compile(r"(^|[;&|]\s*|\s)rm\s+([^;&|]*)")
+# Ook (rm ...), /bin/rm, $(rm ...) en 'rm ...' na bash -c. Niet --rm en niet x.rm.
+RM = re.compile(r"(?<![\w.-])rm\s+([^;&|]*)")
+
+# Dezelfde opdracht, anders geschreven: over meer regels, of met de vlag voor de repo voor het subcommando
+# (gh issue -R a/b delete 1). Les: een keuring vond dat zulke gewone vormen doorgingen.
+VERVOLG = re.compile(r"\\\n\s*")
+GH_REPO_VLAG = re.compile(r"\s(?:-R|--repo)(?:\s+|=)?\S+")
 
 # Een agent schrijft met het account van de eigenaar. Zonder het merkteken (GLOSSARY.md) telt een comment als een
 # opdracht van de eigenaar. Een cursieve regel met "door Claude" volstaat.
 MERKTEKEN = re.compile(r"^[ \t]*(>[ \t]*)?\*[^*\n]*\bdoor Claude\b[^*\n]*\*[ \t\"'`)]*$", re.IGNORECASE | re.MULTILINE)
-GH_COMMENT = re.compile(r"\bgh\s+(issue|pr)\s+(comment\b|close\b[^|;&\n]*\s(-c|--comment)\b)", re.IGNORECASE)
+GH_COMMENT = re.compile(
+    r"\bgh\s+(issue|pr)\s+(comment\b|(close|reopen)\b[^|;&\n]*\s(-c|--comment)\b|review\b[^|;&\n]*\s(-b|-F|--body))"
+    r"|\bgh\s+api\b(?=[\s\S]*/(comments|reviews|replies)\b)"
+    r"(?=[\s\S]*\s((-f|-F|--field|--raw-field)[\s=]*['\"]?body=|--input\b))"
+    r"|\bgh\s+api\s+graphql\b[\s\S]*\b(addComment|addPullRequestReview|addDiscussionComment)",
+    re.IGNORECASE)
 # Bestanden die gh als tekst meestuurt: --body-file, -F, --input, veld=@bestand. -F met veld=waarde is geen bestand.
 # Zonder aanhalingstekens stopt het pad bij een teken van de shell. Ertussen hoort dat teken bij het pad: anders leest
 # de hook een ander bestand dan gh verstuurt.
 GH_BESTAND = re.compile(
-    r"""(?:--body-file|\s-F|--input)\s+(?:'([^'=]+)'|"([^"=]+)"|([^\s'"=;&|<>)]+)(?=[\s'";&|<>)]|$))"""
+    r"""(?:--body-file(?:=|\s+)|--input(?:=|\s+)|\s-F\s+)(?:'([^'=]+)'|"([^"=]+)"|([^\s'"=;&|<>)]+)(?=[\s'";&|<>)]|$))"""
     r"""|'[^\s'"=]*=@([^']+)'|"[^\s'"=]*=@([^"]+)"|=@(?:'([^']+)'|"([^"]+)"|([^\s'";&|<>)]+))""")
 
 # De verifier oordeelt en wijzigt niets. Dit telt voor een agent met de naam "verifier", ook uit een plugin
 # ("werkkader:verifier"). Les: lezen moet hij wel kunnen, dus geen git merge-base, git tag --list of gh pr view.
 VERIFIER = re.compile(r"(^|:)verifier$")
 VERIFIER_SCHRIJFT = re.compile(
-    r"\bgit\s+(?:-[cC]\s+\S+\s+|--\S+\s+)*(?:(?:commit|push|merge(?!-base\b)|rebase|reset|checkout|switch|add|rm|mv"
-    r"|restore|cherry-pick|revert)\b|tag\b(?!\s*(?:$|[|;&)\n])|\s+(?:-l|--list|-n\d*|--contains|--points-at|--merged)\b))"
-    r"|\bgh\s+issue\s+(comment|edit|close|reopen|create|lock)\b|\bgh\s+project\s+\S+"
-    r"|\bgh\s+pr\s+(?!(list|view|diff|checks|status)\b)\S+"
+    r"\bgit\s+(?:-[cC]\s+\S+\s+|--\S+\s+)*(?:"
+    r"(?:commit|push|pull|merge(?!-base\b)|rebase|reset|checkout|switch|add|rm|mv|restore|cherry-pick|revert|am"
+    r"|update-ref|gc|prune|filter-branch)\b(?!-)"
+    r"|tag\b(?!\s*(?:$|[|;&)\n])|\s+(?:-l|--list|-n\d*|--contains|--points-at|--merged)\b)"
+    r"|stash\b(?![ \t]+(?:list|show)\b)|worktree[ \t]+(?!list\b)\w|clean\b(?![ \t]+(?:-n\b|--dry-run\b))"
+    r"|apply\b(?![ \t]+--(?:check|stat|numstat|summary)\b)|remote[ \t]+(?!-|show\b|get-url\b)\w"
+    r"|branch\b(?:[^|;&\n]*\s(?:-[dmcfu]|--(?:delete|move|copy|force|set-upstream-to|unset-upstream|edit-description))\b"
+    r"|[ \t]+['\"$\w])"
+    r"|config\b[^|;&\n]*\s--(?:add|unset|unset-all|replace-all|remove-section|rename-section|edit)\b"
+    r"|config[ \t]+(?!get\b|list\b)(?:--(?:global|local|system|worktree)[ \t]+)?\w[\w.-]*[ \t]+[^\s|;&)<>\d-])"
+    r"|\bgh\s+project\s+\S+"
+    r"|\bgh\s+issue\s+(?!(list|view|status)\b)\w|\bgh\s+pr\s+(?!(list|view|diff|checks|status)\b)\S+"
+    r"|\bgh\s+(label|run|workflow|cache|repo)\s+(?!(list|view|watch|download|clone)\b)\w"
+    r"|\bgh\s+api\b[^|;&\n]*\s(-X|--method)[\s=]*['\"]?POST\b"
+    r"|\bgh\s+api\b(?!\s+graphql\b)(?![^|;&\n]*\s(-X|--method)[\s=]*['\"]?GET\b)[^|;&\n]*\s(-f|--field|--raw-field|--input)\b"
+    r"|\bgh\s+api\s+graphql\b[\s\S]*\bmutation\b"
     r"|\bsed\s+(-\w*i|--in-place)|\btee\b",
     re.IGNORECASE,
 )
@@ -117,12 +145,19 @@ def zonder_tekst_heredoc(opdracht: str) -> str:
     return opdracht if einde is not None or voert_uit(zonder, doelen) else zonder
 
 
+def _vormen(opdracht: str) -> str:
+    """De opdracht zoals ze er staat, en nog eens op één regel zonder de vlag voor de repo. Een regel zoekt in
+    beide: zo komt er nooit iets door dat zonder deze stap geweigerd werd."""
+    een_regel = VERVOLG.sub(" ", opdracht)
+    return "\n;\n".join(dict.fromkeys((opdracht, een_regel, GH_REPO_VLAG.sub("", een_regel))))
+
+
 def _rm_buiten(opdracht: str, sessie: str) -> bool:
     """Een pad buiten de map van de sessie of /tmp: niet terug te halen. Zonder bekende map mag alleen /tmp."""
     mag = ("/tmp/",) + ((sessie.rstrip("/") + "/",) if sessie.rstrip("/") else ())
     for m in RM.finditer(opdracht):
-        for pad in m.group(2).split():
-            pad = pad.strip("'\"")
+        for pad in m.group(1).split():
+            pad = pad.strip("'\"()`")
             if pad.startswith("-") or pad in (">", "2>", "/dev/null"):
                 continue
             if pad.startswith(("~", "$HOME", "${HOME}")) or ".." in pad:
@@ -161,7 +196,7 @@ def beslis_koppeling(tool: str) -> str:
 
 def beslis_bash(opdracht: str, sessie: str, agent: str) -> str:
     # Tekst in een heredoc telt niet voor de vaste weigeringen. Voor rm wel: tekst die rm noemt is zeldzaam.
-    zonder_tekst = zonder_tekst_heredoc(opdracht)
+    zonder_tekst = _vormen(zonder_tekst_heredoc(opdracht))
     for patroon, reden in WEIGER_BASH:
         if re.search(patroon, zonder_tekst, re.IGNORECASE):
             return f"niet terug te draaien: {reden}"

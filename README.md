@@ -86,7 +86,7 @@ De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks
 - een push die geschiedenis overschrijft of een tak wist;
 - `rm` buiten de map van de sessie en `/tmp`;
 - verwijderen via een koppeling, en versturen of wijzigen via Gmail, Google Agenda, n8n of Canva;
-- een comment zonder het merkteken;
+- een comment zonder het merkteken, ook via een review of `gh api`;
 - een agent met de naam `verifier` die iets wijzigt.
 
 Bij twijfel weigert hij: ook zonder Python, bij een fout in de controle of als het bestand ontbreekt. Hij leest alleen de tekst van een opdracht: hij vangt een vergissing, geen kwade wil.

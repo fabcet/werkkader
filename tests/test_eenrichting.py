@@ -395,3 +395,108 @@ def test_geen_eigen_tijdslimiet():
     # Een hook die over tijd gaat, houdt de opdracht niet tegen: een korte limiet maakt hem dus zwakker.
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
     assert all("timeout" not in r for h in hooks for r in h["hooks"])
+
+
+# --- gewone schrijfwijzen van hetzelfde: gevonden bij een keuring van de hele hook
+
+
+@pytest.mark.parametrize("opdracht", [
+    # De vlag voor de repo mag voor het subcommando staan.
+    "gh issue -R iemand/x delete 1 --yes",
+    "gh issue --repo=iemand/x delete 1 --yes",
+    "gh pr -R iemand/x merge 1",
+    "gh pr close 1 --delete-branch",
+    # Een opdracht over meer regels.
+    "gh api repos/iemand/x \\\n  -X DELETE",
+    "gh api repos/iemand/x \\\n  --method DELETE",
+    "gh api repos/iemand/x -f body='een\ntwee' -X PUT",
+    "gh issue \\\n  delete 1 --yes",
+    "gh api graphql -f query='mutation { deleteIssue(input: {issueId: \"x\"}) { clientMutationId } }'",
+    "gh auth status --show-token",
+    "gh auth status -t",
+    "git push -fu origin tak",
+    "git push -uf origin tak",
+    "git push origin '+tak'",
+    'git push origin ":tak"',
+    "(rm -rf /home/iemand/x)",
+    "/bin/rm -rf /home/iemand/x",
+    "\\rm -rf /home/iemand/x",
+    "bash -c 'rm -rf /home/iemand/x'",
+    "echo $(rm -rf /home/iemand/x)",
+    # Eerst schrijven, dan uitvoeren.
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\ntimeout 5 ./x.sh",
+    "cat > x.sh <<'E'\ngh repo delete iemand/x --yes\nE\nnohup ./x.sh",
+])
+def test_andere_schrijfwijze_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh issue -R iemand/x view 1",
+    "gh pr list -R iemand/x",
+    "gh auth status",
+    "gh api graphql -f query='query { viewer { login } }'",
+    "git push -u origin tak\nfind . -type f -name x",
+    "(rm -rf /tmp/x)",
+    f"bash -c 'rm -rf {SESSIE}/build'",
+    "docker run --rm /x",
+])
+def test_andere_schrijfwijze_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh issue -R iemand/x comment 1 --body '{}'",
+    "gh issue reopen 1 --comment '{}'",
+    "gh pr review 1 --comment -b '{}'",
+    "gh pr review 1 --approve --body '{}'",
+    "gh api repos/iemand/x/issues/1/comments -f body='{}'",
+    "gh api -f 'body={}' repos/iemand/x/issues/1/comments",
+    "gh api repos/iemand/x/pulls/1/reviews --raw-field body='{}'",
+])
+def test_elke_vorm_van_een_comment_vraagt_het_merkteken(opdracht):
+    assert bash(opdracht.format("Nagegaan.")) == "weigert"
+    assert bash(opdracht.format(f"Nagegaan.\n\n{MERKTEKEN}\n")) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh pr review 1 --approve",
+    "gh api repos/iemand/x/issues/1/comments --jq '.[].body'",
+    "gh api repos/iemand/x/issues/1/comments | cut -d: -f 1",
+])
+def test_zonder_tekst_is_het_geen_comment(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("vlag", ["--body-file=", "--input="])
+def test_pad_na_een_gelijkteken(tmp_path, vlag):
+    (tmp_path / "zonder.md").write_text("Op main.\n", encoding="utf-8")
+    (tmp_path / "met.md").write_text(f"{MERKTEKEN}\n", encoding="utf-8")
+    assert bash(f"gh issue comment 1 {vlag}met.md; echo ok", cwd=str(tmp_path)) == "laat-door"
+    assert bash(f"gh issue comment 1 {vlag}zonder.md; echo ok", cwd=str(tmp_path)) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git stash", "git stash pop", "git branch -D tak", "git branch nieuw", "git branch -m oud nieuw", "git clean -fd",
+    "git worktree remove x", "git worktree add ../x", "git apply x.patch", "git am x.patch", "git pull",
+    "git remote set-url origin x", "git update-ref -d refs/heads/x", "git config user.name x", "git config --unset a.b",
+    "gh label create x", "gh issue -R iemand/x edit 1 --add-label x", "gh issue pin 1", "gh run rerun 1",
+    "gh workflow run x", "gh repo edit --description x",
+    "gh api repos/iemand/x/issues -f title=x", "gh api -X POST repos/iemand/x/issues",
+    "gh api graphql -f query='mutation { addStar(input: {}) { clientMutationId } }'",
+])
+def test_verifier_die_op_een_andere_manier_wijzigt_weigert(opdracht):
+    assert bash(opdracht, agent="verifier") == "weigert"
+    assert bash(opdracht) == "laat-door"  # een bouwer mag dit wel
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git stash list", "git branch", "git branch -a", "git branch --show-current", "git branch\nls", "git branch | cat",
+    "git branch -vv --contains HEAD", "git worktree list", "git apply --check x.patch", "git clean -n", "git fetch origin",
+    "git remote -v", "git config --get user.name", "git config core.hooksPath 2>/dev/null", "gh label list",
+    "gh issue -R iemand/x view 1", "gh run view 1 --log", "gh repo view --json owner", "gh repo clone iemand/x",
+    "gh api repos/iemand/x/issues", "gh api --method GET repos/iemand/x/issues -f state=all",
+    "gh api graphql -f query='query { viewer { login } }'",
+])
+def test_verifier_die_op_een_andere_manier_leest_laat_door(opdracht):
+    assert bash(opdracht, agent="verifier") == "laat-door"
