@@ -6,7 +6,7 @@
 export GIT_TERMINAL_PROMPT=0
 
 # stap <reden> <opdracht...>: de uitvoer van de opdracht zelf blijft weg, anders is het meer dan één regel.
-# Vijf stappen van hoogstens 30 seconden blijven onder de timeout in hooks.json.
+# Zes stappen van hoogstens 30 seconden blijven onder de timeout in hooks.json.
 stap() {
   reden=$1
   shift
@@ -22,4 +22,6 @@ stap "git merge --ff-only" git merge --ff-only origin/main
 stap "catalogus" claude plugin marketplace update werkkader
 stap "plugin werkkader" claude plugin update werkkader@werkkader
 stap "plugin mattpocock-skills" claude plugin update mattpocock-skills@werkkader
+# Eerst installeren: op een werkplek van voor caveman mislukt een update. Staat hij er al, dan doet install niets.
+stap "plugin caveman" sh -c "claude plugin install caveman@werkkader && claude plugin update caveman@werkkader"
 exit 0

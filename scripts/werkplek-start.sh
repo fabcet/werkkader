@@ -18,7 +18,7 @@ fi
 
 # Een plugin die niet lukt houdt de werkplek niet tegen: zonder Remote Control kan niemand het herstellen.
 geinstalleerd=$(claude plugin list --json </dev/null)
-for plugin in werkkader mattpocock-skills; do
+for plugin in werkkader mattpocock-skills caveman; do
   if printf '%s\n' "$geinstalleerd" | grep -Eq "\"id\": *\"$plugin@werkkader\""; then continue; fi
   # Toevoegen van een catalogus die er al is, verandert niets.
   claude plugin marketplace add fabcet/werkkader </dev/null \

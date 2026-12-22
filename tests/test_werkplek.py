@@ -66,7 +66,8 @@ def test_bijwerken_zet_de_worktree_op_origin_main_en_werkt_de_plugins_bij(plek):
     assert plek.git(plek.repo, "rev-parse", "HEAD") == plek.git(plek.map / "bron", "rev-parse", "HEAD")
     assert [r.split(": ", 1)[1] for r in plek.log()] == [
         "plugin marketplace update werkkader", "plugin update werkkader@werkkader",
-        "plugin update mattpocock-skills@werkkader"]
+        "plugin update mattpocock-skills@werkkader", "plugin install caveman@werkkader",
+        "plugin update caveman@werkkader"]
 
 
 def test_bijwerken_doet_niets_zonder_de_schakelaar(plek):
@@ -91,6 +92,8 @@ def faalt_merge(plek):
     (None, "plugin marketplace*", "catalogus"),
     (None, "plugin update werkkader*", "plugin werkkader"),
     (None, "plugin update mattpocock*", "plugin mattpocock-skills"),
+    (None, "plugin install caveman*", "plugin caveman"),
+    (None, "plugin update caveman*", "plugin caveman"),
 ])
 def test_bijwerken_mislukt_geeft_een_regel_en_exit_0(plek, breek, faalt, reden):
     if breek:
@@ -110,6 +113,19 @@ def test_de_plugin_start_bijwerken_bij_het_begin_van_een_sessie():
 
     assert opdracht == '"${CLAUDE_PLUGIN_ROOT}"/scripts/bijwerken.sh'
     assert os.access(BIJWERKEN, os.X_OK)
+
+
+def test_caveman_staat_standaard_aan(tmp_path):
+    catalogus = json.loads((WERKKADER / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    caveman = next(p for p in catalogus["plugins"] if p["name"] == "caveman")
+    (tmp_path / "SKILL.md").write_text("de skill\n", encoding="utf-8")
+
+    uit = subprocess.run(["sh", "-c", caveman["hooks"]["SessionStart"][0]["hooks"][0]["command"]],
+                         capture_output=True, text=True, env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(tmp_path)})
+
+    assert uit.returncode == 0, uit.stderr
+    assert uit.stdout.startswith("Caveman staat standaard aan.") and uit.stdout.endswith("\nde skill\n")
+    assert len(caveman["source"]["sha"]) == 40
 
 
 @pytest.mark.parametrize("klaar, repo", [(False, "repo"), (True, "leeg")], ids=["geen-klaar", "geen-git"])
@@ -133,6 +149,7 @@ def test_start_installeert_wat_ontbreekt_en_start_remote_control(plek):
     assert uit.returncode == 0, uit.stderr
     assert [r.split(": ", 1)[1] for r in plek.log()] == [
         "plugin list --json", "plugin marketplace add fabcet/werkkader", "plugin install mattpocock-skills@werkkader",
+        "plugin marketplace add fabcet/werkkader", "plugin install caveman@werkkader",
         "remote-control --spawn worktree --name mijn plek --capacity 4"]
     assert plek.log()[-1].startswith(f"{plek.repo}: ")
     assert plek.git(plek.repo, "config", "--global", "core.hooksPath") == str(WERKKADER / "hooks")
