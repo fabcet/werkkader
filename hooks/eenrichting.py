@@ -1,7 +1,7 @@
 """PreToolUse-hook van de plugin werkkader: weigert wat niet terug te draaien is. De eigenaar voert dat zelf uit.
 
 De agent geeft de aanroep als JSON op stdin. Op stdout staat niets (laat door: de gewone permissies gelden) of
-permissionDecision "deny" met de reden. Bij twijfel weigert de hook.
+permissionDecision "deny" met de reden. Bij twijfel weigert de hook. Hij houdt ook het slot op production dicht.
 
 Grens: de hook leest de tekst van de opdracht. Een opdracht die zich verstopt (base64, een script dat een pad
 samenstelt) komt erdoor. Hij vangt een vergissing, geen kwade wil.
@@ -49,6 +49,21 @@ WEIGER_BASH: tuple[tuple[str, str], ...] = (
      "git push die geschiedenis overschrijft of een tak wist"),
 )
 
+# Het slot op production, de tak van de echte site: alleen de eigenaar zet er iets op, met een merge op GitHub. Zonder
+# uitschakelaar, in elk project. Een PR ernaartoe maken mag, en de tak een eerste keer maken op GitHub ook: dat kan een
+# bestaande tak niet verzetten. Een push die de tak niet noemt (git push op production zelf), ziet alleen
+# hooks/pre-push. Daarom mag geen push die git-hook overslaan.
+SLOT = "het slot op production, want alleen de eigenaar zet daar iets op"
+# Eén waarde achter een optie, met of zonder aanhalingstekens. De vormen overlappen niet: anders wordt zoeken traag.
+WAARDE = r"""(?:'[^'\n]*'|"[^"\n]*"|[^\s'";&|])+"""
+MET_WAARDE = r"(?:-[cC]|--(?:git-dir|work-tree|namespace|config-env))\s"
+GIT_PUSH = re.compile(rf"""\bgit(?P<opties>(?:\s+(?:{MET_WAARDE}+{WAARDE}|(?!{MET_WAARDE})-{WAARDE}))*)"""
+                      r"""\s+push(?=[\s'"`)]|$)(?P<args>(?:[^|;&\n]|(?<=>)&|&(?=>))*)""", re.IGNORECASE)
+NAAR_PRODUCTION = re.compile(r"""[\s:'"+](?:refs/)?(?:heads/)?production(?=$|[\s'"`)<>])""", re.IGNORECASE)
+ZONDER_GIT_HOOKS = re.compile(r"\bcore\.hookspath\b", re.IGNORECASE)
+NO_VERIFY = re.compile(r"\s['\"]?--no-veri\w*", re.IGNORECASE)
+REPO_SYNC = re.compile(r"\bgh\s+repo\s+sync\b[^|;&\n]*\s(?:-b|--branch)[=\s]*['\"]?production(?![\w./-])", re.IGNORECASE)
+
 # Een regel met alleen een ontvanger van tekst, een heredoc met de begrenzer tussen aanhalingstekens en hoogstens
 # een omleiding naar een bestand (cat > bestand <<'EOF'). Dan voert de shell niets uit in de tekst: geen $(...),
 # geen pipe, niets erna. Ontvangers: cat, tee naar een bestand, en een script oordeel.sh dat het oordeel van een
@@ -91,6 +106,9 @@ API_COMMENT = re.compile(r"\s['\"]?[^\s'\"=]+/(?:comments|reviews|replies)\b", r
 API_TEKST = re.compile(r"\s(?:(?:-f|--field|--raw-field)[\s=]*['\"]?body=|--input\b)", re.IGNORECASE)
 API_MUTATIE = re.compile(r"\bmutation\b", re.IGNORECASE)
 API_WEG = re.compile(r"\b(?:delete|archive|transfer|merge)\w+", re.IGNORECASE)
+# Zet een tak op een andere commit, of laat GitHub later mergen. Welke tak het is, staat er vaak niet leesbaar in.
+API_TAK = re.compile(r"\b(?:updateRefs?|createCommitOnBranch|enablePullRequestAutoMerge|enqueuePullRequest)\b", re.IGNORECASE)
+API_MERGES = re.compile(r"\s['\"]?[^\s'\"=]+/merges\b", re.IGNORECASE)
 API_MUTATIE_COMMENT = re.compile(r"\b(?:addComment|addPullRequestReview|addDiscussionComment)", re.IGNORECASE)
 # Bestanden die gh als tekst meestuurt: --body-file, -F, --input, veld=@bestand. -F met veld=waarde is geen bestand.
 # Zonder aanhalingstekens stopt het pad bij een teken van de shell. Ertussen hoort dat teken bij het pad: anders leest
@@ -125,6 +143,13 @@ VERIFIER_SCHRIJFT = re.compile(
 WEIGER_MCP_NAAM = re.compile(r"__(([\w-]*[_-])?delete(?!d)[\w-]*|archive_session)$")
 EXTERN = re.compile(r"^mcp__claude_ai_(Gmail|Google_Calendar|n8n|Canva)__")
 LEZEN = re.compile(r"__(get|list|search|read|fetch|find|query)\w*$")
+# Mergen op GitHub via een koppeling is gh pr merge. Een pdf samenvoegen heet ook merge: de naam moet dus over git gaan.
+MCP_MERGE = re.compile(r"__merge$|^(?=.*(?:git|pull|branch|request|_pr(?:_|$))).*__[\w-]*merge[\w-]*$", re.IGNORECASE)
+# Een tak of een PR maken verzet geen bestaande tak.
+MCP_MAAKT = re.compile(r"__create_(?:branch|pull_request|merge_request)$")
+# Het veld met de tak waar een koppeling op schrijft, zoals branch, ref of targetBranch. Niet waar ze van vertrekt.
+TAKVELD = re.compile(r"^(?!from|base|source|head).*(?:branch(?:_?name)?|ref)$", re.IGNORECASE)
+IS_PRODUCTION = re.compile(r"\s*(?:refs/)?(?:heads/)?production\s*", re.IGNORECASE)
 
 
 def voert_uit(zonder: str, doelen: list[str]) -> bool:
@@ -220,6 +245,25 @@ def _rm_buiten(opdracht: str, zonder_tekst: str, sessie: str) -> bool:
     return False
 
 
+def _slot(opdracht: str) -> str:
+    """Een push naar production, of een push die de git-hooks overslaat."""
+    for m in GIT_PUSH.finditer(opdracht):
+        if NAAR_PRODUCTION.search(m["args"]):
+            return SLOT
+        if ZONDER_GIT_HOOKS.search(m["opties"]) or NO_VERIFY.search(m["args"]):
+            return "een push die de git-hooks overslaat, want die bewaken main en production"
+    return SLOT if REPO_SYNC.search(opdracht) else ""
+
+
+def _schrijft_op_production(waarde: object, veld: str = "") -> bool:
+    """Noemt een takveld in de invoer van een koppeling production, op elke diepte?"""
+    if isinstance(waarde, dict):
+        return any(_schrijft_op_production(w, str(v)) for v, w in waarde.items())
+    if isinstance(waarde, list):
+        return any(_schrijft_op_production(w, veld) for w in waarde)
+    return isinstance(waarde, str) and TAKVELD.search(veld) is not None and IS_PRODUCTION.fullmatch(waarde) is not None
+
+
 def _api(opdracht: str) -> tuple[str, bool, bool]:
     """Wat de aanroepen van gh api doen: (reden om te weigeren, een comment, een wijziging)."""
     reden, comment, wijzigt = "", False, False
@@ -232,6 +276,10 @@ def _api(opdracht: str) -> tuple[str, bool, bool]:
             reden = "gh api met DELETE, PUT of PATCH"
         if mutatie and API_WEG.search(args):
             reden = "iets op GitHub verwijderen, archiveren, verhuizen of mergen"
+        if mutatie and API_TAK.search(args):
+            reden = "een tak op GitHub verzetten of een merge klaarzetten"
+        if API_MERGES.search(args) and "GET" not in methodes and ("POST" in methodes or API_VELD.search(args)):
+            reden = "een tak mergen"
         comment |= bool(API_COMMENT.search(args) and API_TEKST.search(args) and "GET" not in methodes)
         comment |= mutatie and API_MUTATIE_COMMENT.search(args) is not None
         wijzigt |= mutatie or "POST" in methodes
@@ -258,9 +306,14 @@ def _zonder_merkteken(opdracht: str, sessie: str) -> bool:
     return True
 
 
-def beslis_koppeling(tool: str) -> str:
+def beslis_koppeling(tool: str, invoer: object = None) -> str:
     if WEIGER_MCP_NAAM.search(tool):
         return "niet terug te draaien: verwijderen of archiveren"
+    if not LEZEN.search(tool) and not MCP_MAAKT.search(tool):
+        if MCP_MERGE.search(tool):
+            return "niet terug te draaien: een pull request mergen"
+        if _schrijft_op_production(invoer):
+            return SLOT
     if EXTERN.search(tool) and not LEZEN.search(tool):
         return "niet terug te draaien: versturen of wijzigen buiten dit project"
     return ""
@@ -273,6 +326,9 @@ def beslis_bash(opdracht: str, sessie: str, agent: str) -> str:
     for patroon, reden in WEIGER_BASH:
         if re.search(patroon, zonder_tekst, re.IGNORECASE):
             return f"niet terug te draaien: {reden}"
+    slot = _slot(zonder_tekst)
+    if slot:
+        return slot
     api_reden, api_comment, api_wijzigt = _api(zonder_tekst)
     if api_reden:
         return f"niet terug te draaien: {api_reden}"
@@ -297,7 +353,7 @@ def beslis(data: dict) -> str:
             return "onleesbare opdracht"
         return beslis_bash(opdracht, data.get("cwd") or "", data.get("agent_type") or "")
     if tool.startswith("mcp__"):
-        return beslis_koppeling(tool)
+        return beslis_koppeling(tool, data.get("tool_input"))
     return ""
 
 

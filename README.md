@@ -69,7 +69,7 @@ git config --global core.hooksPath <werkkader>/hooks
 
 - `pre-commit`: weigert geheimen (gitleaks) en verboden woorden in wat toegevoegd wordt, en waarschuwt als de blokken in `AGENTS.md` verouderd zijn. Die waarschuwing houdt de commit niet tegen.
 - `commit-msg`: weigert verboden woorden in het commitbericht.
-- `pre-push`: weigert een push naar `main`. In een privé-repo mag die wel: zet daar `git config werkkader.pushNaarMain true`.
+- `pre-push`: weigert een push naar `main`. In een privé-repo mag die wel: zet daar `git config werkkader.pushNaarMain true`. Hij weigert ook elke push naar `production`, in elke repo en zonder uitschakelaar.
 
 Een verboden woord wordt geweigerd als los woord, en toegelaten binnen een id (`person.<naam>`). Voorbeelden: `tests/woordcontrole-voorbeelden.json`. De uitvoer noemt het woord nooit.
 
@@ -84,6 +84,7 @@ De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks
 
 - op GitHub: verwijderen, publiceren, mergen, en geheimen zetten of tonen;
 - een push die geschiedenis overschrijft of een tak wist;
+- een push naar `production`, een merge via de API of een koppeling, en een push die de git-hooks overslaat (zie Slot op `production`);
 - `rm` buiten de map van de sessie en `/tmp`;
 - verwijderen via een koppeling, en versturen of wijzigen via Gmail, Google Agenda, n8n of Canva;
 - een comment zonder het merkteken, ook via een review of `gh api`;
@@ -94,6 +95,17 @@ Bij twijfel weigert hij: ook zonder Python, bij een fout in de controle of als h
 Wat maar in één project geldt, komt in een eigen hook van dat project. De strengste beslissing telt. Een vaste afspraak: zet een verifier zijn oordeel met een script, dan heet dat `oordeel.sh <nummer> <oordeel>` en leest het de tekst op stdin. De hook leest die tekst dan niet als opdracht. Een vals positief los je op in `hooks/eenrichting.py`, met een test erbij.
 
 Een agent voert een opdracht in de shell niet alleen met `Bash` uit, maar ook met `Monitor` en `PowerShell`. Zet ze alle drie in de `matcher` van de eigen hook, `Bash|Monitor|PowerShell`, en laat het script ze alle drie nakijken: de opdracht staat telkens in `tool_input.command`. `Monitor` op een WebSocket heeft geen `command` en mag door.
+
+## Slot op `production`
+
+In een project dat online staat, is `production` de tak van de echte site. Alleen de eigenaar zet er iets op, met een merge op GitHub (besluit 135). Twee hooks houden de agent tegen, in elk project en zonder uitschakelaar:
+
+- `hooks/pre-push` ziet waar een push echt heen gaat, ook als de opdracht de tak niet noemt. Hij werkt alleen als `core.hooksPath` gezet is.
+- De hook van de plugin leest de opdracht en de aanroep van een koppeling: een push naar `production`, een merge, een bestand dat rechtstreeks op `production` komt, en een push met `--no-verify` of een andere `core.hooksPath`.
+
+Wat wel mag: een PR naar `production` maken, en de tak een eerste keer maken op GitHub (`gh api repos/<eigenaar>/<repo>/git/refs`). GitHub weigert dat als de tak al bestaat, dus het verzet nooit iets.
+
+Dit vangt een vergissing. GitHub zelf houdt niets tegen: de agent werkt met het account van de eigenaar, en in een privé-repo vraagt een beschermde tak een betaald abonnement.
 
 ## Werkplek
 

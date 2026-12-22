@@ -603,3 +603,112 @@ def test_een_lange_opdracht_blijft_snel():
     begin = time.monotonic()
     assert bash("cd a && rm x\n" * 2000) == "laat-door"
     assert time.monotonic() - begin < 10
+
+
+# --- het slot op production: geen push, geen merge, geen omweg langs GitHub
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git push origin production",
+    "git push -u origin production",
+    "git push origin HEAD:production",
+    "git push origin main:refs/heads/production",
+    "git push origin 'main:production'",
+    "git push origin tak production",
+    "git push 2>&1 origin production",
+    "git -C /werk/project push origin production",
+    "git -C '/werk/een project' push origin production",
+    "git -c user.name='een naam' --no-pager push origin production",
+    "git --git-dir /werk/x/.git push origin production",
+    "git push \\\n  origin production",
+    "(git push origin production)",
+    "bash -c 'git push origin production'",
+    "git fetch && git push origin main:production 2>&1 | tail -1",
+    "git push production main",  # een remote die zo heet, is ook de echte site
+    "gh repo sync iemand/x --branch production",
+    "gh repo sync iemand/x -b production",
+    # Een merge via de API is dezelfde merge als gh pr merge.
+    "gh api repos/iemand/x/merges -f base=production -f head=main",
+    "gh api -X POST repos/iemand/x/merges --input merge.json",
+    "gh api graphql -f query='mutation { mergeBranch(input: {base: \"production\"}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { updateRef(input: {refId: \"x\", oid: \"y\"}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { updateRefs(input: {}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { enqueuePullRequest(input: {}) { clientMutationId } }'",
+])
+def test_slot_op_production_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    # Zo slaat git hooks/pre-push over, en die is de enige die weet waar een push echt heen gaat.
+    "git push --no-verify origin tak",
+    "git push origin tak --no-verify",
+    "git push --no-veri origin tak",
+    "git -c core.hooksPath=/dev/null push origin tak",
+    "git -c 'core.hookspath=' push origin tak",
+    "git --config-env=core.hooksPath=LEEG push origin tak",
+])
+def test_push_zonder_de_git_hooks_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "git push -u origin voorstel/production",
+    "git push origin production-fix",
+    "git push origin production:kopie",
+    "git push -u origin tak\ngit log production",
+    "git fetch origin production",
+    "git diff origin/production...main",
+    "git commit -m 'push naar production weigeren'",
+    "git log --grep push production",
+    # De eigenaar merget; de PR ernaartoe maakt de agent.
+    "gh pr create --base production --head main --title 'Naar production' --body-file pr.md",
+    # Een nieuwe tak maken kan een bestaande niet verzetten: GitHub weigert dat.
+    "gh api repos/iemand/x/git/refs -f ref=refs/heads/production -f sha=abc123",
+    "gh api repos/iemand/x/branches/production",
+    "gh api repos/iemand/x/merges --method GET -f x=y",
+    "gh repo sync iemand/x",
+])
+def test_slot_op_production_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("tool, invoer", [
+    # Een merge via een koppeling is dezelfde merge als gh pr merge, naar welke tak ook.
+    ("mcp__github__merge_pull_request", {"owner": "iemand", "repo": "x", "pullNumber": 1}),
+    ("mcp__github__enable_pull_request_auto_merge", {"pullNumber": 1}),
+    ("mcp__x__merge", {}),
+    ("mcp__github__push_files", {"branch": "production", "files": []}),
+    ("mcp__github__create_or_update_file", {"branch": "refs/heads/production", "path": "a"}),
+    ("mcp__github__create_or_update_file", {"branch": " Production ", "path": "a"}),
+    ("mcp__x__create_session", {"outcome_branch": "production"}),
+    ("mcp__x__deploy", {"opties": {"targetBranch": "production"}}),
+    ("mcp__x__deploy", {"stappen": [{"ref": "production"}]}),
+    ("mcp__x__deploy", {"branch": ["tak", "production"]}),
+])
+def test_slot_op_production_koppeling_weigert(tool, invoer):
+    assert beslis(tool, invoer) == "weigert"
+
+
+@pytest.mark.parametrize("tool, invoer", [
+    ("mcp__github__push_files", {"branch": "voorstel/x", "message": "over production"}),
+    ("mcp__github__get_file_contents", {"ref": "production"}),
+    ("mcp__github__list_commits", {"branch": "production"}),
+    ("mcp__github__create_branch", {"branch": "production", "from_branch": "main"}),
+    ("mcp__github__create_branch", {"branch": "tak", "from_branch": "production"}),
+    ("mcp__github__create_pull_request", {"base": "production", "head": "main"}),
+    ("mcp__gitlab__create_merge_request", {"target_branch": "production", "source_branch": "main"}),
+    ("mcp__github__get_merge_status", {}),
+    ("mcp__pdf__merge_documents", {}),
+])
+def test_slot_op_production_koppeling_laat_door(tool, invoer):
+    assert beslis(tool, invoer) == "laat-door"
+
+
+@pytest.mark.parametrize("opdracht", ["git" + " -c a=b" * 4000, "git push " + "'a' " * 8000, "git " * 5000 + "push"])
+def test_het_slot_blijft_snel(opdracht):
+    begin = time.monotonic()
+    bash(opdracht)
+    assert time.monotonic() - begin < 10

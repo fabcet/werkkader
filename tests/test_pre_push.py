@@ -63,3 +63,53 @@ def test_laat_een_voorstel_door(repo):
 
     assert uit.returncode == 0, uit.stderr
     assert op_remote(repo, "voorstel/iets")
+
+
+# --- het slot op production: in elke repo, zonder uitschakelaar
+
+
+@pytest.mark.parametrize("instelling", [None, "werkkader.pushNaarMain", "werkkader.pushNaarProduction"])
+def test_weigert_production_ook_met_een_instelling(repo, instelling):
+    if instelling:
+        git(repo, "config", instelling, "true")
+
+    uit = git(repo, "push", "origin", "HEAD:refs/heads/production", check=False)
+
+    assert uit.returncode != 0 and "production" in uit.stderr
+    assert not op_remote(repo, "production")
+
+
+def test_weigert_production_naast_een_andere_tak(repo):
+    git(repo, "config", "werkkader.pushNaarMain", "true")
+
+    uit = git(repo, "push", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/production", check=False)
+
+    assert uit.returncode != 0
+    assert not op_remote(repo, "main") and not op_remote(repo, "production")
+
+
+def test_weigert_production_zonder_de_tak_te_noemen(repo):
+    # De opdracht noemt production niet: alleen git zelf weet waar deze push heen gaat.
+    git(repo, "checkout", "-q", "-b", "production")
+    git(repo, "config", "push.default", "current")
+
+    uit = git(repo, "push", "origin", check=False)
+
+    assert uit.returncode != 0 and "production" in uit.stderr
+    assert not op_remote(repo, "production")
+
+
+def test_weigert_het_wissen_en_bijwerken_van_production(repo):
+    git(repo, "push", "--no-verify", "origin", "HEAD:refs/heads/production")
+    voor = git(repo, "ls-remote", "origin", "refs/heads/production").stdout
+    git(repo, "commit", "-q", "--allow-empty", "-m", "nog iets")
+
+    assert git(repo, "push", "origin", "HEAD:production", check=False).returncode != 0
+    assert git(repo, "push", "origin", ":production", check=False).returncode != 0
+    assert voor and git(repo, "ls-remote", "origin", "refs/heads/production").stdout == voor
+
+
+def test_een_tak_die_op_production_lijkt_mag(repo):
+    uit = git(repo, "push", "origin", "HEAD:refs/heads/voorstel/production", check=False)
+
+    assert uit.returncode == 0, uit.stderr
