@@ -371,26 +371,31 @@ def test_na_clear_komt_de_regel_bij_een_verouderd_blok_en_niets_als_het_klopt(pl
 
 
 def test_na_clear_verandert_er_niets_aan_de_worktree_de_clone_of_de_plugins(plek):
-    """De worktree en de clone lopen allebei een commit achter: een fetch of een merge zou te zien zijn."""
-    _, kloon = kloon_van_werkkader(plek)
-    plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
+    """De worktree en de clone lopen allebei achter op hun origin/main, en die op de remote: een merge en een fetch zouden
+    allebei te zien zijn. Een andere sessie kan al een fetch gedaan hebben, dus ook een merge alleen telt."""
+    bron_kloon, kloon = kloon_van_werkkader(plek)
+    for bron, map_ in ((plek.map / "bron", plek.repo), (bron_kloon, kloon)):
+        plek.git(bron, "commit", "-q", "--allow-empty", "-m", "al opgehaald")
+        plek.git(map_, "fetch", "-q", "origin")
+        (map_ / ".git" / "FETCH_HEAD").unlink()
+        plek.git(bron, "commit", "-q", "--allow-empty", "-m", "nog niet opgehaald")
     blokken(plek.repo, "oud\n")
 
-    def alles():
+    def momentopname():
         return [(plek.git(map_, "for-each-ref"), plek.git(map_, "rev-parse", "HEAD"),
                  plek.git(map_, "status", "--porcelain"), (map_ / ".git" / "FETCH_HEAD").exists())
                 for map_ in (plek.repo, kloon)] + [(plek.repo / "AGENTS.md").read_text(encoding="utf-8")]
 
-    voor = alles()
+    voor = momentopname()
     uit = na_clear(plek)
 
     assert uit.stdout == melding_blokken(plek, WERKKADER / "scripts" / "sync.py")
-    assert alles() == voor
+    assert momentopname() == voor
     assert plek.log() == []
 
     # Tegenproef: dezelfde toestand verandert wel bij de start van een sessie.
     bijwerken(plek, UV=UV)
-    assert alles() != voor and plek.log() != []
+    assert momentopname() != voor and plek.log() != []
 
 
 def test_na_clear_gebeurt_er_niets_zonder_de_schakelaar(plek):
