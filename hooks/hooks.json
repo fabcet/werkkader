@@ -1,11 +1,18 @@
 {
-  "description": "Weigert wat niet terug te draaien is, en werkt de worktree en de plugins bij aan het begin van een sessie (alleen met WERKKADER_BIJWERKEN=1)",
+  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, en werkt de worktree en de plugins bij aan het begin van een sessie (alleen met WERKKADER_BIJWERKEN=1)",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash|Monitor|PowerShell|mcp__.*",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/eenrichting.sh || exit 2" }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/contextgrens.sh", "timeout": 10 }
         ]
       }
     ],

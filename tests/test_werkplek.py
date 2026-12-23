@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 WERKKADER = pathlib.Path(__file__).resolve().parent.parent
 BIJWERKEN = WERKKADER / "scripts" / "bijwerken.sh"
 START = WERKKADER / "scripts" / "werkplek-start.sh"
+UV = shutil.which("uv") or str(pathlib.Path.home() / ".local" / "bin" / "uv")
 
 
 def script(pad, tekst):
@@ -290,16 +292,70 @@ def test_bijwerken_stasht_nooit_in_de_clone(plek):
     assert plek.git(kloon, "stash", "list") == ""
 
 
+def blokken(repo, inhoud):
+    (repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
+    (repo / "AGENTS.md").write_text(f"<!-- werkkader:begin alle -->\n{inhoud}<!-- werkkader:end alle -->\n", encoding="utf-8")
+
+
+def melding_blokken(plek, sync):
+    return (f"werkkader: de blokken in AGENTS.md wijken af van het werkkader. "
+            f"Bijwerken: {sync} {plek.repo}\n")
+
+
+def test_bijwerken_meldt_een_verouderd_blok_en_zwijgt_als_het_klopt(plek):
+    blokken(plek.repo, "oud\n")
+    assert bijwerken(plek, UV=UV).stdout == melding_blokken(plek, WERKKADER / "scripts" / "sync.py")
+
+    blokken(plek.repo, (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8"))
+    uit = bijwerken(plek, UV=UV)
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def test_bijwerken_vergelijkt_de_blokken_met_de_bijgewerkte_clone(plek):
+    bron, kloon = kloon_van_werkkader(plek)
+    (bron / "scripts").mkdir()
+    shutil.copy(WERKKADER / "scripts" / "sync.py", bron / "scripts")
+    (bron / "afspraken").mkdir()
+    (bron / "afspraken" / "alle.md").write_text("nieuw\n", encoding="utf-8")
+    plek.git(bron, "add", ".")
+    plek.git(bron, "commit", "-q", "-m", "drie")
+
+    blokken(plek.repo, "nieuw\n")
+    assert bijwerken(plek, UV=UV).stdout == ""
+    blokken(plek.repo, "oud\n")
+    assert bijwerken(plek, UV=UV).stdout == melding_blokken(plek, kloon / "scripts" / "sync.py")
+
+
+def test_bijwerken_meldt_een_verouderd_blok_ook_als_een_stap_mislukt(plek):
+    faalt_fetch(plek)
+    blokken(plek.repo, "oud\n")
+
+    uit = bijwerken(plek, UV=UV)
+
+    assert uit.returncode == 0 and uit.stderr == ""
+    assert "bijwerken mislukt (git fetch)" in uit.stdout
+    assert uit.stdout.endswith(melding_blokken(plek, WERKKADER / "scripts" / "sync.py"))
+
+
+def test_bijwerken_zwijgt_over_de_blokken_zonder_uv(plek):
+    blokken(plek.repo, "oud\n")
+
+    uit = bijwerken(plek, UV="/bestaat/niet")
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
 def test_de_timeout_van_de_hook_is_groter_dan_alle_stappen_samen(plek):
     """Een nep-timeout noteert hoelang elke stap hoogstens mag duren; alle stappen lopen."""
     kloon_van_werkkader(plek)
+    blokken(plek.repo, "oud\n")
     script(plek.map / "bin" / "timeout", 'echo "$1" >> "$NEP_LOG.timeout"; shift; exec "$@"\n')
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
-    bijwerken(plek)
+    bijwerken(plek, UV=UV)
 
     stappen = [int(r) for r in (plek.map / "log.timeout").read_text(encoding="utf-8").split()]
-    assert len(stappen) == 8
+    assert len(stappen) == 9
     assert hooks["SessionStart"][0]["hooks"][0]["timeout"] > sum(stappen)
 
 

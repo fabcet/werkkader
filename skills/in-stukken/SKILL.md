@@ -50,7 +50,7 @@ Een keuze die terug te draaien is en de opdracht niet verandert, maak je zelf, m
 Geef deze regels letterlijk mee aan elke bouwer en keurder:
 
 > Je werkt alleen aan dit stuk. Je start zelf geen andere agents. Een bouwer commit op deze branch, pusht niet en schrijft niets op GitHub. Een keurder wijzigt niets, en zet alleen zijn oordeel.
-> Krijg je het bericht `AFRONDEN`, maak dan alleen af wat halfweg is, begin niets nieuws, en stop. Een bouwer commit eerst zijn werk.
+> Krijg je het bericht `AFRONDEN`, van de hoofdsessie of van een hook, maak dan alleen af wat halfweg is, begin niets nieuws, en stop. Een bouwer commit eerst zijn werk.
 > Geef terug: wat af is, wat rest, de commits, en elke keuze met haar reden.
 
 ### Volgen
@@ -68,7 +68,7 @@ Start elke agent in de achtergrond (`run_in_background: true`): in de voorgrond 
 
 ## De grens
 
-Een agent rondt af bij 150.000 tokens context en komt nooit boven 180.000. De meting beslist, niet je gevoel. Ze loopt een beurt achter, daarom ligt er marge tussen de twee.
+Een agent rondt af bij 150.000 tokens context en komt nooit boven 180.000. De meting beslist, niet je gevoel. Ze loopt een beurt achter, daarom ligt er marge tussen de twee. De hook `contextgrens` meldt elke grens één keer aan wie ze haalt, met hetzelfde woord `AFRONDEN` of `TE-VOL`. Blijft de melding uit, dan bewijst dat niets: blijf meten.
 
 Wie de grens haalt:
 
