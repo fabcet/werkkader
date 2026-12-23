@@ -51,6 +51,8 @@ zet_gitleaks() {
   return "$uitslag"
 }
 
+git -C "$werkkader" rev-parse -q --verify origin/vrijgegeven \
+  || echo "let op: nog geen vrijgegeven versie, deze werkplek begint met de nieuwste main"
 # De hooks eerst: ontbreekt er daarna iets, dan weigeren ze elke commit in plaats van stil weg te vallen.
 probeer "git-hooks" git config --global core.hooksPath "$werkkader/hooks"
 probeer "woordenlijst" lijst_gevuld

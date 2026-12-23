@@ -1,0 +1,34 @@
+name: Vrijgeven
+# De rijptijd (besluiten 116, 117 en 143): zie scripts/vrijgeven.py en README.md.
+on:
+  schedule:
+    - cron: "23 3 * * *" # in UTC: 4.23 uur in Belgie, 5.23 uur in de zomer
+  workflow_dispatch:
+    inputs:
+      reden:
+        description: "Dringende herstelling: waarom mag de nieuwste versie nu al naar elk project? Zonder namen, dit blijft leesbaar."
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: vrijgeven
+  cancel-in-progress: false
+
+jobs:
+  vrijgeven:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+    steps:
+      # Het token blijft staan: het script pusht de tak ermee.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: python3 scripts/vrijgeven.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VRIJGEVEN_REDEN: ${{ inputs.reden }}

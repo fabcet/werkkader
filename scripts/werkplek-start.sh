@@ -17,11 +17,14 @@ if [ ! -e "$HOME/.werkplek-klaar" ] || [ ! -e "$repo/.git" ]; then
 fi
 
 # Een plugin die niet lukt houdt de werkplek niet tegen: zonder Remote Control kan niemand het herstellen.
+# De kanarie neemt de catalogus van GitHub, elke andere werkplek die van de clone (besluit 143).
+catalogus=$werkkader
+[ "$(git config --global --type=bool werkkader.kanarie)" = true ] && catalogus=fabcet/werkkader
 geinstalleerd=$(claude plugin list --json </dev/null)
 for plugin in werkkader mattpocock-skills caveman; do
   if printf '%s\n' "$geinstalleerd" | grep -Eq "\"id\": *\"$plugin@werkkader\""; then continue; fi
   # Toevoegen van een catalogus die er al is, verandert niets.
-  claude plugin marketplace add fabcet/werkkader </dev/null \
+  claude plugin marketplace add "$catalogus" </dev/null \
     && claude plugin install "$plugin@werkkader" </dev/null \
     || echo "werkplek: plugin $plugin niet geinstalleerd" >&2
 done
