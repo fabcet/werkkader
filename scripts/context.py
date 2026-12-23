@@ -3,6 +3,7 @@
 
     context.py meten <wie>...              één regel per verslag
     context.py wachten <wie> [--gemeld]    wacht tot er iets te doen is, dan één regel
+    context.py melden                      voor de hook contextgrens: leest zijn invoer op stdin, meldt elke grens die gehaald is
 
 <wie> is `zelf` (de sessie of agent die dit script start), het id van een sessie of agent, of het pad van een verslag.
 Schrijf `meten zelf` letterlijk in de opdracht en draai ze in de voorgrond: daaraan herkent het script je eigen verslag.
@@ -12,12 +13,13 @@ De regel begint met een woord:
   wachten  KLAAR      de agent gaf zijn werk terug
            AFRONDEN   de grens is gehaald: vraag hem af te ronden en wacht verder met --gemeld
            TE-VOL     de bovengrens is gehaald: laat hem meteen stoppen
-           GESTOPT    een fout van buiten, zoals een gebruikslimiet: het werk is niet af
+           GESTOPT    onderbroken, of een fout van buiten, zoals een gebruikslimiet: het werk is niet af
            STIL       al --stil seconden niets nieuws in het verslag: ga kijken
            BEZIG      --duur is om: start het script opnieuw
 
 `hoogste` is de zwaarste beurt: de invoer, ook uit de cache, plus de uitvoer. `som` telt elke beurt op en dus de
-cache telkens opnieuw: dat is geen kost. Exitcode 0 met een antwoord, 2 als er niets te meten valt.
+cache telkens opnieuw: dat is geen kost. `melden` kijkt alleen naar de laatste beurt: na een
+samenvatting is de context weer kleiner. Exitcode 0 met een antwoord, 2 als er niets te meten valt.
 De vorm van een verslag: skills/misloop/claude-code.md.
 """
 
@@ -27,6 +29,7 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 import time
 
 AFRONDEN = 150_000
@@ -34,6 +37,16 @@ MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
 # Een agent in de achtergrond eindigt meestal hiermee, en niet met end_turn.
 TERUGGAVE = "SubagentHandback"
+ONDERBROKEN = "[Request interrupted by user"
+HERKOMST = (" Deze melding komt van de hook contextgrens van het werkkader, op vraag van de eigenaar. De grens geldt voor "
+            "elke sessie en elke agent, ook als je opdracht ze niet noemt.")
+MELDING = {
+    "AFRONDEN": "je context staat op {nu} tokens, de grens om af te ronden is {afronden}. Maak alleen af wat halfweg "
+                "is en begin niets nieuws. Bewaar je werk, schrijf op wat af is en wat rest, en draag over aan een "
+                "verse sessie of agent. Kom nooit boven {maximum}." + HERKOMST,
+    "TE-VOL": "je context staat op {nu} tokens, boven de bovengrens van {maximum}. Stop nu: bewaar je werk, schrijf "
+              "op wat rest en draag over. Begin niets meer." + HERKOMST,
+}
 ZELF = re.compile(r"\b(?:meten|wachten)\b[^\n]*\bzelf\b")
 
 
@@ -104,6 +117,8 @@ def einde(regels: list[dict]) -> str | None:
             return "GESTOPT"
         reden = laatste["message"].get("stop_reason")
         return "KLAAR" if reden == "end_turn" else "GESTOPT" if reden in ("max_tokens", "refusal") else None
+    if any(str(b.get("text", "")).startswith(ONDERBROKEN) for b in _blokken(laatste, "text")):
+        return "GESTOPT"
     teruggaven = {b.get("id") for d in gesprek if d["type"] == "assistant"
                   for b in _blokken(d, "tool_use") if b.get("name") == TERUGGAVE}
     gelukt = [b for b in _blokken(laatste, "tool_result") if b.get("tool_use_id") in teruggaven and not b.get("is_error")]
@@ -120,21 +135,30 @@ def vraagt_zelf(regels: list[dict]) -> bool:
                for b in _blokken(d, "tool_use"))
 
 
+def verslagen_van_agents(hoofd: pathlib.Path, sessie: str) -> list[pathlib.Path]:
+    """Een verslag kan ook in de map remote-control van de sessie staan: zoek de agents vanaf het project."""
+    project = next((p for p in hoofd.parents if p.parent.name == "projects"), hoofd.parent)
+    return list((project / sessie).rglob("agent-*.jsonl"))
+
+
 def eigen(sessie: str) -> str:
     """Het id van wie dit script start. Een agent krijgt in zijn omgeving het id van de sessie boven hem, dus dat id
-    alleen volstaat niet. Zonder agents is het de sessie; anders wie nu `zelf` vraagt. Niet zeker: een fout."""
-    hoofd = zoek(sessie)
-    # Een verslag kan ook in de map remote-control van de sessie staan: zoek de agents vanaf het project.
-    project = next((p for p in hoofd.parents if p.parent.name == "projects"), hoofd.parent)
-    agents = {p.stem.removeprefix("agent-") for p in (project / sessie).rglob("agent-*.jsonl")}
+    alleen volstaat niet. Zonder agents is het de sessie; anders wie nu `zelf` vraagt. Staat die vraag nog niet in een
+    verslag, zoals met een tweede opdracht in hetzelfde bericht, dan is het de enige die nog werkt. Niet zeker: een fout."""
+    agents = {p.stem.removeprefix("agent-") for p in verslagen_van_agents(zoek(sessie), sessie)}
     if not agents:
         return sessie
     for poging in range(6):
         if poging:
             time.sleep(0.5)
-        vragers = [w for w in (sessie, *sorted(agents)) if vraagt_zelf(lees(zoek(w)))]
+        verslagen = {w: lees(zoek(w)) for w in (sessie, *sorted(agents))}
+        vragers = [w for w, regels in verslagen.items() if vraagt_zelf(regels)]
         if len(vragers) == 1:
             return vragers[0]
+    # Pas na het wachten: een agent die net start, heeft misschien nog geen verslag.
+    bezig = [w for w, regels in verslagen.items() if not einde(regels)]
+    if not vragers and len(bezig) == 1:
+        return bezig[0]
     raise Fout("niet zeker welk verslag van jou is: draai `context.py meten zelf` letterlijk en in de voorgrond, "
                "of geef je eigen id")
 
@@ -161,6 +185,34 @@ def meten(args) -> int:
             continue
         print(regel(stand(max(per_beurt), args), pad, per_beurt))
     return code
+
+
+def melden(args) -> int:
+    """Faalt open: wat er ook misloopt, de agent merkt er niets van en werkt door."""
+    try:
+        invoer = json.load(sys.stdin)
+        pad = pathlib.Path(invoer["transcript_path"])
+        # In een agent is dat het verslag van de sessie erboven. Zijn eigen verslag niet gevonden: nooit de sessie meten.
+        if agent := invoer.get("agent_id"):
+            eigen_verslag = [p for p in verslagen_van_agents(pad, invoer["session_id"]) if p.stem == f"agent-{agent}"]
+            pad = max(eigen_verslag, key=lambda p: p.stat().st_mtime)
+        nu = beurten(lees(pad))[-1]  # geen enkele beurt: niet gemeten
+        woord = stand(nu, args)
+        gemeld = {w: pathlib.Path(tempfile.gettempdir()) / f"werkkader-context-{os.getuid()}-{pad.stem}-{w}" for w in MELDING}
+        if woord == "OK":
+            # Ook na een samenvatting: groeit de context opnieuw, dan telt elke grens opnieuw.
+            for bestand in gemeld.values():
+                bestand.unlink(missing_ok=True)
+            return 0
+        try:
+            gemeld[woord].touch(exist_ok=False)
+        except FileExistsError:
+            return 0
+        tekst = f"{woord}: " + MELDING[woord].format(nu=nu, afronden=args.afronden, maximum=args.maximum)
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": tekst}}))
+    except Exception as fout:
+        print(f"context: niet gemeten: {fout!r}", file=sys.stderr)
+    return 0
 
 
 def wachten(args) -> int:
@@ -201,6 +253,7 @@ def main() -> int:
     m = sub.add_parser("meten", parents=[grenzen])
     m.add_argument("wie", nargs="+")
     m.set_defaults(doe=meten)
+    sub.add_parser("melden", parents=[grenzen]).set_defaults(doe=melden)
     w = sub.add_parser("wachten", parents=[grenzen])
     w.add_argument("wie")
     w.add_argument("--gemeld", action="store_true", help="de agent weet al dat hij moet afronden")

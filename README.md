@@ -24,7 +24,7 @@ Geen namen en geen geheimen in deze repo: ze is nu privé, maar stond openbaar e
 - `best-practices/`: de lessen, één bestand per onderwerp, met bron en datum "laatst bevestigd". De skill `best-practices` wijst per onderwerp het bestand aan: een nieuw bestand krijgt daar een regel.
 - `skills/`: procedures, in gewone woorden, zonder tools die maar één agent kent.
 - `scripts/`: wat de afspraken technisch afdwingt, en de leerlus.
-- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en de hooks van de plugin: `hooks.json`, met `eenrichting` (zie Hook tegen wat niet terug te draaien is) en het bijwerken (zie Werkplek).
+- `hooks/`: de git-hooks voor elke repo (zie Hooks bij elke commit en push), en de hooks van de plugin: `hooks.json`, met `eenrichting` (zie Hook tegen wat niet terug te draaien is), `contextgrens` (zie Een groot ticket in stukken) en het bijwerken (zie Werkplek).
 - `docs/`: het concept, de metafoor, de besluiten en de handleiding om een project aan te sluiten, met de platen in `docs/platen/`.
 - `docs/adr/`: beslissingen die moeilijk terug te draaien zijn.
 
@@ -127,6 +127,8 @@ Dit vangt een vergissing. GitHub zelf houdt niets tegen: de agent werkt met het 
 
 Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de clone van werkkader, en als laatste de catalogus en de plugins. Heeft de sessie eigen commits, dan blijft de worktree staan en werkt de hook alleen de rest bij. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel, slaat hij de volgende stappen over en gaat de sessie door.
 
+Op het einde, ook na een mislukte stap, vergelijkt de hook de blokken in `AGENTS.md` van het project met het werkkader (besluit 145): met de clone als die er is, anders met de plugin. Wijkt een blok af, dan zegt één regel dat, met de opdracht om het bij te werken. Het blok kan ook nieuwer zijn dan het werkkader op die werkplek (zie Rijptijd): kijk dat eerst na. De hook wijzigt zelf niets, en zwijgt als hij niet kan vergelijken, zoals zonder `uv`. Na `/clear` loopt deze hook niet.
+
 De clone van werkkader is de map boven `core.hooksPath`: daaruit draaien de git-hooks. Staat ze op `main`, dan zet de hook ze op de laatste `origin/main` (de kanarie) of op `origin/vrijgegeven` (elke andere werkplek, zie Rijptijd), alleen fast-forward en nooit met een reset, stash of force. Bestanden buiten git blijven staan. Staat ze op een andere branch, heeft ze eigen commits terwijl die tak verder staat, of mislukt het ophalen of bijwerken, dan blijft ze zoals ze was. De ene regel noemt dan de reden en de commit van de clone. Zonder `core.hooksPath`, of als die niet naar een clone van werkkader wijst, slaat de kanarie deze stap stil over. Een andere werkplek laat dan ook de plugins staan, met één regel.
 
 ## Rijptijd
@@ -168,6 +170,7 @@ uv run --no-project --python 3.12 python scripts/github.py issue comment <nummer
 ```
 
 - `context.py` leest het verslag van Claude Code. De vorm daarvan ligt niet officieel vast (`skills/misloop/claude-code.md`): valt er niets te meten, dan zegt het dat, met exitcode 2.
+- De hook `contextgrens` van de plugin (`hooks/contextgrens.sh`, besluit 145) meet na elke beurt met opdrachten en meldt de agent zelf de grens: één keer `AFRONDEN` vanaf 150.000 tokens en één keer `TE-VOL` vanaf 180.000. Een agent wordt op zijn eigen verslag gemeten, en alleen de laatste beurt telt. Zakt de context weer onder de eerste grens, zoals na een samenvatting, dan meldt hij elke grens opnieuw. Kan de hook niet meten, dan zwijgt hij en gaat het werk door. Wat al gemeld is, staat als leeg bestand `werkkader-context-*` in de tijdelijke map.
 - `github.py` plaatst een issue, een comment of een PR pas na de woordcontrole over de tekst en de titel, met dezelfde lijsten als een commit. Lukt de controle niet of ontbreekt het merkteken, dan plaatst het niets. De hook van de plugin herkent dit script niet als `gh`: het kijkt het merkteken daarom zelf na.
 
 ## Pagina

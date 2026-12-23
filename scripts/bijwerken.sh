@@ -3,12 +3,15 @@
 # Zet de worktree van de sessie op de laatste origin/main, dan de clone van werkkader op deze werkplek, en werkt
 # daarna de catalogus en de plugins bij.
 # De kanarie volgt de nieuwste main van werkkader, elke andere werkplek de tak `vrijgegeven` (scripts/vrijgeven.py).
-# Een stap die mislukt geeft hoogstens één regel. Altijd exit 0: de sessie gaat gewoon door.
+# Een stap die mislukt geeft hoogstens één regel. Wijken de blokken in AGENTS.md af, dan komt er één bij.
+# Altijd exit 0: de sessie gaat gewoon door.
 [ "${WERKKADER_BIJWERKEN:-}" = 1 ] || exit 0
 export GIT_TERMINAL_PROMPT=0
+eigen_scripts=$(cd "$(dirname "$0")" && pwd)
+uv=${UV:-$HOME/.local/bin/uv}
 
 # kort <opdracht...>: hoogstens 30 seconden, zonder uitvoer.
-# Negen keer 30 seconden (zoveel stappen heeft een werkplek die geen kanarie is) blijft onder de timeout in hooks.json.
+# Alle stappen samen blijven onder de timeout in hooks.json: tests/test_rijptijd.py telt ze.
 kort() {
   timeout 30 "$@" </dev/null >/dev/null 2>&1
 }
@@ -39,6 +42,20 @@ zoek_kloon() {
   kloon=$(dirname "$hooks")
   grep -Eq '"name": *"werkkader"' "$kloon/.claude-plugin/plugin.json" 2>/dev/null || return 1
   [ -e "$kloon/.git" ] || return 1
+  # Leeg betekent: de map is zelf de clone, geen submap van een ander repo.
+  [ -z "$(git -C "$kloon" rev-parse --show-prefix 2>/dev/null)" ]
+}
+
+# meld_blokken: loopt bij elk einde vanaf de map van de sessie, ook als een stap mislukte. Vergelijkt met de clone als
+# die er is, anders met de plugin. Die kan ouder zijn dan het blok (rijptijd): de regel zegt dus eerst na te kijken.
+# Kan de controle niet lopen, dan zwijgt ze.
+meld_blokken() {
+  [ -f AGENTS.md ] || return 0
+  sync=$eigen_scripts/sync.py
+  if zoek_kloon && [ -f "$kloon/scripts/sync.py" ]; then sync=$kloon/scripts/sync.py; fi
+  timeout 30 "$uv" run --no-project --python 3.12 python "$sync" --check . </dev/null 2>&1 \
+    | grep -q "^werkkader: blok '" || return 0
+  echo "werkkader: de blokken in AGENTS.md wijken af van het werkkader op deze werkplek. Kijk eerst na of ze niet nieuwer zijn. Zo niet, bijwerken: \"$sync\" \"$PWD\""
 }
 
 # De werkplek van het werkkader zelf bouwt op main en volgt dus main: daar hoort de sessie bij de clone.
@@ -70,6 +87,7 @@ plugin_staat_verder() {
 }
 
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || stap "map van de sessie" false
+trap meld_blokken EXIT
 stap "git fetch" git fetch origin
 # Exit 1: de sessie heeft eigen commits, normaal bij hervatten. Dan geen merge, wel de catalogus en de plugins.
 # Bij een andere fout proberen we de merge toch: die meldt dan wat er misloopt.
@@ -79,8 +97,6 @@ git merge-base --is-ancestor HEAD origin/main >/dev/null 2>&1
 melding=""
 kloon=""
 zoek_kloon || kloon=""
-# Leeg betekent: de map is zelf de clone, geen submap van een ander repo.
-[ -z "$kloon" ] || [ -z "$(git -C "$kloon" rev-parse --show-prefix 2>/dev/null)" ] || kloon=""
 kanarie=false
 tak=vrijgegeven
 if is_kanarie; then

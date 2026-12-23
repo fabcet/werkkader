@@ -129,6 +129,37 @@ def test_zelf_is_een_fout_als_niet_zeker_is_wie_het_vraagt(sessie, a1, a2):
     assert uit.returncode == 2 and uit.stdout == "" and "niet zeker" in uit.stderr
 
 
+KLAAR = [beurt("a", 5000, tekst(), stop="end_turn")]
+# Met twee opdrachten in één bericht staat de vraag om te meten pas na haar uitvoer in het verslag.
+NOG_NIET_IN_HET_VERSLAG = [bericht("meet jezelf"), beurt("a", 160_000, opdracht(command="ls"))]
+
+
+def test_zelf_met_een_tweede_opdracht_ernaast_is_de_sessie_als_haar_agents_klaar_zijn(sessie):
+    uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=KLAAR,
+                 a2=[beurt("a", 6000, opdracht("t9", "SubagentHandback")), uitvoer("t9")])
+
+    assert uit.stdout.startswith("AFRONDEN s1 hoogste=160000 "), uit.stderr
+
+
+def test_zelf_met_een_tweede_opdracht_ernaast_is_de_agent_als_de_sessie_op_hem_wacht(sessie):
+    uit = sessie([beurt("a", 2000, tekst(), stop="end_turn")], a1=KLAAR, a2=NOG_NIET_IN_HET_VERSLAG)
+
+    assert uit.stdout.startswith("AFRONDEN agent-a2 hoogste=160000 "), uit.stderr
+
+
+def test_zelf_met_een_tweede_opdracht_ernaast_telt_een_onderbroken_agent_niet_mee(sessie):
+    onderbroken = {"type": "user", "message": {"content": [tekst("[Request interrupted by user]")]}}
+    uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=[beurt("a", 3000, opdracht()), uitvoer(), onderbroken])
+
+    assert uit.stdout.startswith("AFRONDEN s1 hoogste=160000 "), uit.stderr
+
+
+def test_zelf_blijft_een_fout_als_er_naast_de_sessie_nog_een_agent_loopt(sessie):
+    uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=KLAAR, a2=[beurt("a", 3000, opdracht(command="ls"))])
+
+    assert uit.returncode == 2 and uit.stdout == "" and "niet zeker" in uit.stderr
+
+
 def test_vindt_een_agent_en_de_eigen_sessie_op_id(tmp_path):
     map_ = tmp_path / "projects" / "-werk-iets"
     (map_ / "sessie-1" / "subagents").mkdir(parents=True)
@@ -225,3 +256,99 @@ def test_een_verslag_dat_nooit_komt_is_stil(tmp_path):
     woord, uit = wacht(tmp_path / "weg.jsonl", "--stil", "0.1")
 
     assert woord == "STIL" and uit.returncode == 2 and "geen verslag" in uit.stderr
+
+
+# Melden, als hook
+
+HOOK = SCRIPT.parent.parent / "hooks" / "contextgrens.sh"
+
+
+@pytest.fixture
+def hook(tmp_path):
+    """Start de hook zoals de plugin, voor een sessie s1 met agents. Geeft de tekst die de agent te zien krijgt."""
+    map_ = tmp_path / "projects" / "-werk-iets"
+    (map_ / "s1" / "subagents").mkdir(parents=True)
+    (tmp_path / "tmp").mkdir()
+
+    def start(agent=None, stdin=None, env=None, **verslagen):
+        for naam, regels in verslagen.items():
+            pad = map_ / ("s1.jsonl" if naam == "s1" else f"s1/subagents/agent-{naam}.jsonl")
+            pad.write_text(regels if isinstance(regels, str) else "".join(json.dumps(r) + "\n" for r in regels))
+        invoer = {"session_id": "s1", "transcript_path": str(map_ / "s1.jsonl"), "hook_event_name": "PostToolBatch"}
+        if agent:
+            invoer["agent_id"] = agent
+        uit = subprocess.run([str(HOOK)], input=json.dumps(invoer) if stdin is None else stdin, capture_output=True,
+                             text=True, timeout=30, env={**os.environ, "TMPDIR": str(tmp_path / "tmp"), **(env or {})})
+        assert uit.returncode == 0
+        if not uit.stdout:
+            return ""
+        antwoord = json.loads(uit.stdout)["hookSpecificOutput"]
+        assert antwoord["hookEventName"] == "PostToolBatch"
+        return antwoord["additionalContext"]
+    return start
+
+
+@pytest.mark.parametrize("tokens,woord", [(149_999, ""), (150_000, "AFRONDEN"), (179_999, "AFRONDEN"),
+                                          (180_000, "TE-VOL"), (200_000, "TE-VOL")])
+def test_de_hook_meldt_elke_grens(hook, tokens, woord):
+    assert hook(s1=[beurt("a", tokens)]).split(":")[0] == woord
+
+
+def test_de_hook_meldt_elke_grens_een_keer(hook):
+    woorden = [hook(s1=[beurt("a", t)]).split(":")[0] for t in (150_000, 160_000, 180_000, 190_000)]
+
+    assert woorden == ["AFRONDEN", "", "TE-VOL", ""]
+
+
+def test_de_hook_meet_na_een_samenvatting_de_context_van_nu(hook):
+    vol, leeg, weer_vol = beurt("a", 160_000), beurt("b", 30_000), beurt("c", 155_000)
+
+    assert hook(s1=[vol, leeg]) == ""
+    assert "155000 tokens" in hook(s1=[vol, leeg, weer_vol])
+
+
+def test_de_hook_meldt_een_grens_opnieuw_als_de_context_eronder_zakte(hook):
+    vol, leeg, weer_vol = beurt("a", 185_000), beurt("b", 30_000), beurt("c", 155_000)
+    woorden = [hook(s1=r).split(":")[0] for r in ([vol], [vol, leeg], [vol, leeg, weer_vol], [vol, leeg, weer_vol, beurt("d", 181_000)])]
+
+    assert woorden == ["TE-VOL", "", "AFRONDEN", "TE-VOL"]
+
+
+def test_de_hook_meet_een_agent_op_zijn_eigen_verslag(hook):
+    assert hook(agent="a1", s1=[beurt("a", 190_000)], a1=[beurt("b", 20_000)]) == ""
+    assert hook().startswith("TE-VOL: ")
+
+
+def test_de_hook_meldt_een_volle_agent_en_niet_de_sessie_erboven(hook):
+    assert hook(agent="a1", s1=[beurt("a", 20_000)], a1=[beurt("b", 160_000)]).startswith("AFRONDEN: ")
+    assert hook() == ""
+
+
+def test_de_hook_vindt_een_agent_ook_als_de_sessie_in_remote_control_staat(hook, tmp_path):
+    kopie = tmp_path / "projects" / "-werk-iets" / "s1" / "remote-control" / "s1.jsonl"
+    kopie.parent.mkdir()
+    kopie.write_text(json.dumps(beurt("a", 20_000)) + "\n")
+    invoer = json.dumps({"session_id": "s1", "transcript_path": str(kopie), "agent_id": "a1"})
+
+    assert hook(stdin=invoer, a1=[beurt("b", 160_000)]).startswith("AFRONDEN: ")
+
+
+def test_de_hook_zwijgt_als_hij_niet_kan_meten(hook):
+    vol = [beurt("a", 190_000)]
+    assert hook() == ""                                   # geen verslag
+    assert hook(s1="geen json\n\x00{") == ""              # kapot verslag
+    assert hook(s1=[{"message": {"usage": {"input_tokens": "veel"}}}]) == ""
+    assert hook(agent="weg", s1=vol) == ""                # agent zonder verslag: nooit de sessie meten
+    for stdin in ("", "geen json", "[]", "{}", '{"transcript_path": 5}'):
+        assert hook(stdin=stdin) == ""
+    assert hook(env={"UV": "/bestaat/niet"}) == ""        # geen uv
+    assert hook().startswith("TE-VOL: ")                  # en hetzelfde verslag meldt wel als het meten lukt
+
+
+def test_de_plugin_start_de_hook_na_elke_beurt():
+    hooks = json.loads((HOOK.parent / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+
+    [groep] = hooks["PostToolBatch"]
+
+    assert groep["hooks"][0]["command"] == '"${CLAUDE_PLUGIN_ROOT}"/hooks/contextgrens.sh'
+    assert groep["hooks"][0]["timeout"] <= 10
