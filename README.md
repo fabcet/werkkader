@@ -92,6 +92,7 @@ De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks
 - een push die geschiedenis overschrijft of een tak wist;
 - een push naar `production`, een merge via de API of een koppeling, en een push die de git-hooks overslaat (zie Slot op `production`);
 - een versie van het werkkader dringend vrijgeven, of de tak `vrijgegeven` zetten of maken (zie Rijptijd);
+- een tak maken met `gh api .../git/refs --input <bestand>`, welke tak ook: de hook ziet niet wat er in het bestand staat. Met `-f ref=refs/heads/<tak> -f sha=<commit>` mag een gewone tak wel;
 - `rm` buiten de map van de sessie en `/tmp`;
 - verwijderen via een koppeling, en versturen of wijzigen via Gmail, Google Agenda, n8n of Canva;
 - een comment zonder het merkteken, ook via een review of `gh api`;
