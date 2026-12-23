@@ -1,6 +1,6 @@
 # Een project aansluiten op het werkkader
 
-> **Nog niet getest.** Deze handleiding is nog niet in een echte cloudomgeving gevolgd. Dat gebeurt eerst op een proefrepo. Lukt iets niet, dan klopt de handleiding niet, niet jij.
+> **Getest op 2026-12-23**, in de cloud, met twee projecten die niet online staan. Nog niet getest: de sleutel uit deel 2 (het werkkader stond toen openbaar) en deel 5, voor een website. Lukt iets niet, dan klopt de handleiding niet, niet jij.
 
 Voor de eigenaar. Wat hier staat, doe jij; al de rest doet de agent met de skill `aansluiten`. Een bestaand en een nieuw project volgen dezelfde weg.
 

@@ -5,7 +5,7 @@ description: Sluit een bestaand of nieuw repo aan op het werkkader, of kijkt na 
 
 Aansluiten zet de regels, het startpakket en bij een website de echte site apart. Je bouwt nog niets aan het project zelf. Wat de eigenaar doet, staat in `../../docs/aansluiten.md`: verwijs daarnaar, met het nummer van het deel.
 
-**Nog niet getest** op een echt project. Klopt een stap niet, meld dat als fout in deze skill in plaats van eromheen te werken.
+Getest op 2026-12-23, in de cloud, met twee projecten die niet online staan. **Nog niet getest:** stap 5 (de echte site apart zetten) en de sleutel van de eigenaar. Klopt een stap niet, meld dat als fout in deze skill in plaats van eromheen te werken.
 
 Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijken.
 
