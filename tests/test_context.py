@@ -288,10 +288,17 @@ def hook(tmp_path):
     return start
 
 
-@pytest.mark.parametrize("tokens,woord", [(149_999, ""), (150_000, "AFRONDEN"), (179_999, "AFRONDEN"),
-                                          (180_000, "TE-VOL"), (200_000, "TE-VOL")])
+GRENZEN = [(150_000, "AFRONDEN"), (179_999, "AFRONDEN"), (180_000, "TE-VOL"), (200_000, "TE-VOL")]
+
+
+@pytest.mark.parametrize("tokens,woord", [(109_999, ""), (110_000, "BIJWERKEN"), (149_999, "BIJWERKEN"), *GRENZEN])
 def test_de_hook_meldt_elke_grens(hook, tokens, woord):
     assert hook(s1=[beurt("a", tokens)]).split(":")[0] == woord
+
+
+@pytest.mark.parametrize("tokens,woord", [(149_999, ""), *GRENZEN])
+def test_een_agent_krijgt_geen_vroege_herinnering(hook, tokens, woord):
+    assert hook(agent="a1", s1=[beurt("a", 20_000)], a1=[beurt("b", tokens)]).split(":")[0] == woord
 
 
 def test_de_hook_meldt_elke_grens_een_keer(hook):
@@ -359,6 +366,21 @@ def test_een_gesprek_werkt_bij_de_grens_zijn_geheugensteun_bij_en_werkt_door(hoo
 
     assert str(tmp_path / "werkkader" / "geheugensteun" / "s1.md") in tekst_
     assert "vat zichzelf" in tekst_ and "werk daarna gewoon door" in tekst_
+
+
+def test_een_gesprek_werkt_zijn_geheugensteun_bij_ruim_voor_het_samenvatten(hook, tmp_path):
+    tekst_ = hook(s1=[beurt("a", 112_000)], env={"XDG_STATE_HOME": str(tmp_path)})
+
+    assert str(tmp_path / "werkkader" / "geheugensteun" / "s1.md") in tekst_
+    assert "nu, voor al de rest" in tekst_ and "draag" not in tekst_.lower()
+
+
+def test_de_vroege_herinnering_komt_een_keer_en_opnieuw_na_een_samenvatting(hook):
+    beurten_ = [beurt(str(i), t) for i, t in enumerate((112_000, 130_000, 155_000, 22_000, 115_000, 152_000))]
+
+    woorden = [hook(s1=beurten_[:i + 1]).split(":")[0] for i in range(len(beurten_))]
+
+    assert woorden == ["BIJWERKEN", "", "AFRONDEN", "", "BIJWERKEN", "AFRONDEN"]
 
 
 def test_een_gesprek_dat_niet_samengevat_raakt_start_zelf_een_opvolger(hook, tmp_path):

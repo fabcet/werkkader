@@ -24,7 +24,7 @@ sleutels. Haalt het gesprek de grens op de context, dan vat het zichzelf samen e
 keurder van een groot ticket gebruikt ze niet: die draagt over."""
 
 NA = """Dit gesprek is net samengevat. Zeg dat in één regel, zonder vraag, en werk meteen verder aan wat rest. Wacht niet op \
-de eigenaar, behalve voor wat zonder zijn antwoord niet kan. Een eerdere melding AFRONDEN of TE-VOL van de hook contextgrens \
+de eigenaar, behalve voor wat zonder zijn antwoord niet kan. Een eerdere melding BIJWERKEN, AFRONDEN of TE-VOL van de hook contextgrens \
 is hiermee voorbij: start daarvoor geen nieuwe sessie. Een bouwer of keurder van een groot ticket draagt wel over."""
 
 INHOUD = """

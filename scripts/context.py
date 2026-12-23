@@ -3,7 +3,8 @@
 
     context.py meten <wie>...              één regel per verslag
     context.py wachten <wie> [--gemeld]    wacht tot er iets te doen is, dan één regel
-    context.py melden                      voor de hook contextgrens: leest zijn invoer op stdin, meldt elke grens die gehaald is
+    context.py melden                      voor de hook contextgrens: leest zijn invoer op stdin, meldt elke grens die gehaald is,
+                                           en in een gesprek al vanaf 110.000 BIJWERKEN: de geheugensteun
 
 <wie> is `zelf` (de sessie of agent die dit script start), het id van een sessie of agent, of het pad van een verslag.
 Schrijf `meten zelf` letterlijk in de opdracht en draai ze in de voorgrond: daaraan herkent het script je eigen verslag.
@@ -34,6 +35,9 @@ import time
 
 import geheugensteun
 
+# Het samenvatten start al kort na 150.000 (scripts/sync.py). In een proef las een gesprek 20.000 tokens per beurt: de
+# melding op 150.000 kwam dan te laat om de geheugensteun nog bij te werken.
+BIJWERKEN = 110_000
 AFRONDEN = 150_000
 MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
@@ -51,6 +55,9 @@ MELDING = {
 }
 # Een sessie kan een gesprek met de eigenaar zijn, of een bouwer, keurder of hoofdsessie. Dat weet alleen zijzelf.
 MELDING_SESSIE = {
+    "BIJWERKEN": "je context staat op {nu} tokens. Praat je met de eigenaar: werk nu, voor al de rest, de geheugensteun bij "
+                 "in {pad}: " + geheugensteun.DELEN + ". Werk daarna gewoon door en meld dit niet. Voor een bouwer, een "
+                 "keurder of de hoofdsessie van een groot ticket verandert er niets." + HERKOMST,
     "AFRONDEN": "je context staat op {nu} tokens, vanaf {afronden} hoort alles bewaard te zijn. Praat je met de eigenaar: "
                 "werk nu, voor al de rest, de geheugensteun bij in {pad}: " + geheugensteun.DELEN + ". Bewaar ook je "
                 "werk, en werk daarna gewoon door: het gesprek vat zichzelf straks samen, voor {maximum}. Draag niet over "
@@ -215,18 +222,22 @@ def melden(args) -> int:
             eigen_verslag = [p for p in verslagen_van_agents(pad, invoer["session_id"]) if p.stem == f"agent-{agent}"]
             pad = max(eigen_verslag, key=lambda p: p.stat().st_mtime)
         nu = beurten(lees(pad))[-1]  # geen enkele beurt: niet gemeten
+        melding = MELDING if agent else MELDING_SESSIE
         woord = stand(nu, args)
-        gemeld = {w: pathlib.Path(tempfile.gettempdir()) / f"werkkader-context-{os.getuid()}-{pad.stem}-{w}" for w in MELDING}
-        if woord == "OK":
+        if woord == "OK" and not agent and nu >= args.bijwerken:
+            woord = "BIJWERKEN"
+        gemeld = {w: pathlib.Path(tempfile.gettempdir()) / f"werkkader-context-{os.getuid()}-{pad.stem}-{w}" for w in melding}
+        if woord in ("OK", "BIJWERKEN"):
             # Ook na een samenvatting: groeit de context opnieuw, dan telt elke grens opnieuw.
-            for bestand in gemeld.values():
-                bestand.unlink(missing_ok=True)
+            for w, bestand in gemeld.items():
+                if w != woord:
+                    bestand.unlink(missing_ok=True)
+        if woord == "OK":
             return 0
         try:
             gemeld[woord].touch(exist_ok=False)
         except FileExistsError:
             return 0
-        melding = MELDING if agent else MELDING_SESSIE
         tekst = f"{woord}: " + melding[woord].format(nu=nu, afronden=args.afronden, maximum=args.maximum,
                                                      pad=geheugensteun.pad_van(invoer["session_id"]))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": tekst}}))
@@ -273,7 +284,9 @@ def main() -> int:
     m = sub.add_parser("meten", parents=[grenzen])
     m.add_argument("wie", nargs="+")
     m.set_defaults(doe=meten)
-    sub.add_parser("melden", parents=[grenzen]).set_defaults(doe=melden)
+    h = sub.add_parser("melden", parents=[grenzen])
+    h.add_argument("--bijwerken", type=int, default=BIJWERKEN)
+    h.set_defaults(doe=melden)
     w = sub.add_parser("wachten", parents=[grenzen])
     w.add_argument("wie")
     w.add_argument("--gemeld", action="store_true", help="de agent weet al dat hij moet afronden")
