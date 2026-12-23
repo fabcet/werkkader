@@ -4,6 +4,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -270,15 +271,27 @@ def hook(tmp_path):
     (map_ / "s1" / "subagents").mkdir(parents=True)
     (tmp_path / "tmp").mkdir()
 
-    def start(agent=None, stdin=None, env=None, **verslagen):
+    def roep(invoer, stdin, env):
+        return subprocess.run([str(HOOK)], input=json.dumps(invoer) if stdin is None else stdin, capture_output=True,
+                              text=True, timeout=30, env={**os.environ, "TMPDIR": str(tmp_path / "tmp"), **(env or {})})
+
+    def start(agent=None, stdin=None, env=None, opdrachten=(), later=None, **verslagen):
         for naam, regels in verslagen.items():
             pad = map_ / ("s1.jsonl" if naam == "s1" else f"s1/subagents/agent-{naam}.jsonl")
             pad.write_text(regels if isinstance(regels, str) else "".join(json.dumps(r) + "\n" for r in regels))
         invoer = {"session_id": "s1", "transcript_path": str(map_ / "s1.jsonl"), "hook_event_name": "PostToolBatch"}
         if agent:
             invoer["agent_id"] = agent
-        uit = subprocess.run([str(HOOK)], input=json.dumps(invoer) if stdin is None else stdin, capture_output=True,
-                             text=True, timeout=30, env={**os.environ, "TMPDIR": str(tmp_path / "tmp"), **(env or {})})
+        if opdrachten:
+            invoer["tool_calls"] = [{"tool_name": "Read", "tool_input": {}, "tool_use_id": i, "tool_response": "ok"} for i in opdrachten]
+        if later:  # het programma schrijft de laatste beurt pas in het verslag als de hook al loopt
+            with open(pad, "a", encoding="utf-8") as f:
+                schrijver = threading.Timer(0.7, lambda: (f.write(json.dumps(later) + "\n"), f.flush()))
+                schrijver.start()
+                uit = roep(invoer, stdin, env)
+                schrijver.join()
+        else:
+            uit = roep(invoer, stdin, env)
         assert uit.returncode == 0
         if not uit.stdout:
             return ""
@@ -373,6 +386,22 @@ def test_een_gesprek_werkt_zijn_geheugensteun_bij_ruim_voor_het_samenvatten(hook
 
     assert str(tmp_path / "werkkader" / "geheugensteun" / "s1.md") in tekst_
     assert "nu, voor al de rest" in tekst_ and "draag" not in tekst_.lower()
+
+
+def test_de_hook_wacht_tot_de_laatste_beurt_in_het_verslag_staat(hook):
+    """In een proef stond die er nog niet: de herinnering kwam een beurt later, en het gesprek was al samengevat."""
+    melding = hook(s1=[beurt("a", 109_000, opdracht("t1")), uitvoer("t1")], opdrachten=["t2", "t3"],
+                   later=beurt("b", 128_000, opdracht("t2"), opdracht("t3")))
+
+    assert melding.startswith("BIJWERKEN: je context staat op 128000 tokens")
+
+
+def test_de_hook_wacht_niet_eindeloos_op_een_beurt_die_niet_komt(hook):
+    begin = time.monotonic()
+    melding = hook(s1=[beurt("a", 151_000, opdracht("t1")), uitvoer("t1")], opdrachten=["t2"])
+
+    assert melding.startswith("AFRONDEN: je context staat op 151000 tokens")
+    assert time.monotonic() - begin < 8  # hooks.json geeft de hook 10 seconden
 
 
 def test_de_vroege_herinnering_komt_een_keer_en_opnieuw_na_een_samenvatting(hook):
