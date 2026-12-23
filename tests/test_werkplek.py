@@ -359,9 +359,12 @@ def test_bijwerken_zwijgt_over_de_blokken_zonder_uv(plek):
 
 
 def hooks_bij(bron):
-    """De hooks die Claude Code bij deze start van een sessie draait, volgens hooks.json."""
+    """De hooks die Claude Code bij deze start van een sessie draait, volgens hooks.json, op de geheugensteun na.
+
+    Die loopt bij elke start en werkt niets bij: tests/test_geheugensteun.py."""
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    return [h for groep in hooks["SessionStart"] if re.fullmatch(groep["matcher"], bron) for h in groep["hooks"]]
+    return [h for groep in hooks["SessionStart"] if re.fullmatch(groep.get("matcher", ".*"), bron) for h in groep["hooks"]
+            if h["command"] != '"${CLAUDE_PLUGIN_ROOT}"/hooks/geheugensteun.sh']
 
 
 def na_clear(plek, **env):
