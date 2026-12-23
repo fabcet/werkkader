@@ -1,5 +1,5 @@
 {
-  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, en werkt de worktree en de plugins bij aan het begin van een sessie (alleen met WERKKADER_BIJWERKEN=1)",
+  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, werkt de worktree en de plugins bij aan het begin van een sessie, en vergelijkt na /clear alleen de blokken (beide alleen met WERKKADER_BIJWERKEN=1)",
   "hooks": {
     "PreToolUse": [
       {
@@ -21,6 +21,12 @@
         "matcher": "startup|resume",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/bijwerken.sh", "timeout": 330 }
+        ]
+      },
+      {
+        "matcher": "clear",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/bijwerken.sh blokken", "timeout": 40 }
         ]
       }
     ]

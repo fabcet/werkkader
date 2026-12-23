@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 
@@ -343,6 +344,83 @@ def test_bijwerken_zwijgt_over_de_blokken_zonder_uv(plek):
     uit = bijwerken(plek, UV="/bestaat/niet")
 
     assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def hooks_bij(bron):
+    """De hooks die Claude Code bij deze start van een sessie draait, volgens hooks.json."""
+    hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+    return [h for groep in hooks["SessionStart"] if re.fullmatch(groep["matcher"], bron) for h in groep["hooks"]]
+
+
+def na_clear(plek, **env):
+    (hook,) = hooks_bij("clear")
+    return subprocess.run(["sh", "-c", hook["command"]], cwd=plek.repo, capture_output=True, text=True,
+                          env={**plek.env, "CLAUDE_PLUGIN_ROOT": str(WERKKADER), "WERKKADER_BIJWERKEN": "1",
+                               "CLAUDE_PROJECT_DIR": str(plek.repo), "UV": UV, **env})
+
+
+def test_na_clear_komt_de_regel_bij_een_verouderd_blok_en_niets_als_het_klopt(plek):
+    blokken(plek.repo, "oud\n")
+    uit = na_clear(plek)
+    assert (uit.returncode, uit.stdout, uit.stderr) == (
+        0, melding_blokken(plek, WERKKADER / "scripts" / "sync.py"), "")
+
+    blokken(plek.repo, (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8"))
+    uit = na_clear(plek)
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def test_na_clear_verandert_er_niets_aan_de_worktree_de_clone_of_de_plugins(plek):
+    """De worktree en de clone lopen allebei een commit achter: een fetch of een merge zou te zien zijn."""
+    _, kloon = kloon_van_werkkader(plek)
+    plek.git(plek.map / "bron", "commit", "-q", "--allow-empty", "-m", "twee")
+    blokken(plek.repo, "oud\n")
+
+    def alles():
+        return [(plek.git(map_, "for-each-ref"), plek.git(map_, "rev-parse", "HEAD"),
+                 plek.git(map_, "status", "--porcelain"), (map_ / ".git" / "FETCH_HEAD").exists())
+                for map_ in (plek.repo, kloon)] + [(plek.repo / "AGENTS.md").read_text(encoding="utf-8")]
+
+    voor = alles()
+    uit = na_clear(plek)
+
+    assert uit.stdout == melding_blokken(plek, WERKKADER / "scripts" / "sync.py")
+    assert alles() == voor
+    assert plek.log() == []
+
+    # Tegenproef: dezelfde toestand verandert wel bij de start van een sessie.
+    bijwerken(plek, UV=UV)
+    assert alles() != voor and plek.log() != []
+
+
+def test_na_clear_gebeurt_er_niets_zonder_de_schakelaar(plek):
+    blokken(plek.repo, "oud\n")
+
+    uit = na_clear(plek, WERKKADER_BIJWERKEN="0")
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def test_na_clear_zwijgt_de_hook_als_de_map_van_de_sessie_weg_is(plek):
+    uit = na_clear(plek, CLAUDE_PROJECT_DIR=str(plek.map / "bestaat-niet"))
+
+    assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def test_de_timeout_na_clear_is_groter_dan_de_vergelijking(plek):
+    blokken(plek.repo, "oud\n")
+    script(plek.map / "bin" / "timeout", 'echo "$1" >> "$NEP_LOG.timeout"; shift; exec "$@"\n')
+
+    na_clear(plek)
+
+    stappen = [int(r) for r in (plek.map / "log.timeout").read_text(encoding="utf-8").split()]
+    assert len(stappen) == 1
+    assert hooks_bij("clear")[0]["timeout"] > sum(stappen)
+
+
+@pytest.mark.parametrize("bron", ["startup", "resume"])
+def test_bij_de_start_van_een_sessie_loopt_alleen_het_volledige_bijwerken(bron):
+    assert [h["command"] for h in hooks_bij(bron)] == ['"${CLAUDE_PLUGIN_ROOT}"/scripts/bijwerken.sh']
 
 
 def test_de_timeout_van_de_hook_is_groter_dan_alle_stappen_samen(plek):
