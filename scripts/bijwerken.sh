@@ -4,6 +4,8 @@
 # daarna de catalogus en de plugins bij.
 # De kanarie volgt de nieuwste main van werkkader, elke andere werkplek de tak `vrijgegeven` (scripts/vrijgeven.py).
 # Een stap die mislukt geeft hoogstens één regel. Wijken de blokken in AGENTS.md af, dan komt er één bij.
+# Met het argument `blokken` (na /clear) loopt alleen de vergelijking van de blokken: onder lopend werk verandert er
+# niets.
 # Altijd exit 0: de sessie gaat gewoon door.
 [ "${WERKKADER_BIJWERKEN:-}" = 1 ] || exit 0
 export GIT_TERMINAL_PROMPT=0
@@ -46,9 +48,9 @@ zoek_kloon() {
   [ -z "$(git -C "$kloon" rev-parse --show-prefix 2>/dev/null)" ]
 }
 
-# meld_blokken: loopt bij elk einde vanaf de map van de sessie, ook als een stap mislukte. Vergelijkt met de clone als
-# die er is, anders met de plugin. Die kan ouder zijn dan het blok (rijptijd): de regel zegt dus eerst na te kijken.
-# Kan de controle niet lopen, dan zwijgt ze.
+# meld_blokken: loopt bij elk einde vanaf de map van de sessie, ook als een stap mislukte, en na /clear. Vergelijkt met
+# de clone als die er is, anders met de plugin. Die kan ouder zijn dan het blok (rijptijd): de regel zegt dus eerst na
+# te kijken. Kan de controle niet lopen, dan zwijgt ze.
 meld_blokken() {
   [ -f AGENTS.md ] || return 0
   sync=$eigen_scripts/sync.py
@@ -85,6 +87,11 @@ plugin_staat_verder() {
   [ -n "$versie" ] && ! git -C "$kloon" merge-base --is-ancestor "$versie" HEAD 2>/dev/null \
     && git -C "$kloon" merge-base --is-ancestor HEAD "$versie" 2>/dev/null
 }
+
+if [ "${1:-}" = blokken ]; then
+  cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null && meld_blokken
+  exit 0
+fi
 
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || stap "map van de sessie" false
 trap meld_blokken EXIT
