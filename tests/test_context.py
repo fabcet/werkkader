@@ -129,6 +129,30 @@ def test_zelf_is_een_fout_als_niet_zeker_is_wie_het_vraagt(sessie, a1, a2):
     assert uit.returncode == 2 and uit.stdout == "" and "niet zeker" in uit.stderr
 
 
+KLAAR = [beurt("a", 5000, tekst(), stop="end_turn")]
+# Met twee opdrachten in één bericht staat de vraag om te meten pas na haar uitvoer in het verslag.
+NOG_NIET_IN_HET_VERSLAG = [bericht("meet jezelf"), beurt("a", 160_000, opdracht(command="ls"))]
+
+
+def test_zelf_met_een_tweede_opdracht_ernaast_is_de_sessie_als_haar_agents_klaar_zijn(sessie):
+    uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=KLAAR,
+                 a2=[beurt("a", 6000, opdracht("t9", "SubagentHandback")), uitvoer("t9")])
+
+    assert uit.stdout.startswith("AFRONDEN s1 hoogste=160000 "), uit.stderr
+
+
+def test_zelf_met_een_tweede_opdracht_ernaast_is_de_agent_als_de_sessie_op_hem_wacht(sessie):
+    uit = sessie([beurt("a", 2000, tekst(), stop="end_turn")], a1=KLAAR, a2=NOG_NIET_IN_HET_VERSLAG)
+
+    assert uit.stdout.startswith("AFRONDEN agent-a2 hoogste=160000 "), uit.stderr
+
+
+def test_zelf_blijft_een_fout_als_er_naast_de_sessie_nog_een_agent_loopt(sessie):
+    uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=KLAAR, a2=[beurt("a", 3000, opdracht(command="ls"))])
+
+    assert uit.returncode == 2 and uit.stdout == "" and "niet zeker" in uit.stderr
+
+
 def test_vindt_een_agent_en_de_eigen_sessie_op_id(tmp_path):
     map_ = tmp_path / "projects" / "-werk-iets"
     (map_ / "sessie-1" / "subagents").mkdir(parents=True)

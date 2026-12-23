@@ -122,7 +122,8 @@ def vraagt_zelf(regels: list[dict]) -> bool:
 
 def eigen(sessie: str) -> str:
     """Het id van wie dit script start. Een agent krijgt in zijn omgeving het id van de sessie boven hem, dus dat id
-    alleen volstaat niet. Zonder agents is het de sessie; anders wie nu `zelf` vraagt. Niet zeker: een fout."""
+    alleen volstaat niet. Zonder agents is het de sessie; anders wie nu `zelf` vraagt. Staat die vraag nog niet in een
+    verslag, zoals met een tweede opdracht in hetzelfde bericht, dan is het de enige die nog werkt. Niet zeker: een fout."""
     hoofd = zoek(sessie)
     # Een verslag kan ook in de map remote-control van de sessie staan: zoek de agents vanaf het project.
     project = next((p for p in hoofd.parents if p.parent.name == "projects"), hoofd.parent)
@@ -132,9 +133,14 @@ def eigen(sessie: str) -> str:
     for poging in range(6):
         if poging:
             time.sleep(0.5)
-        vragers = [w for w in (sessie, *sorted(agents)) if vraagt_zelf(lees(zoek(w)))]
+        verslagen = {w: lees(zoek(w)) for w in (sessie, *sorted(agents))}
+        vragers = [w for w, regels in verslagen.items() if vraagt_zelf(regels)]
         if len(vragers) == 1:
             return vragers[0]
+    # Pas na het wachten: een agent die net start, heeft misschien nog geen verslag.
+    bezig = [w for w, regels in verslagen.items() if not einde(regels)]
+    if not vragers and len(bezig) == 1:
+        return bezig[0]
     raise Fout("niet zeker welk verslag van jou is: draai `context.py meten zelf` letterlijk en in de voorgrond, "
                "of geef je eigen id")
 
