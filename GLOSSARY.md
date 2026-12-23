@@ -57,6 +57,9 @@ _Avoid_: handoff (de stand van het hele project, kort)
 **Geheugensteun**: Een kort bestand buiten git dat bij één gesprek met de eigenaar hoort: zijn beslissingen in eigen woorden, wat af is, wat rest, en welke vraag op hem wacht. De agent houdt het bij en krijgt het terug nadat het gesprek zichzelf samenvatte (besluit 146).
 _Avoid_: logboek (dat hoort bij een groot ticket), handoff, samenvatting (die maakt Claude Code zelf)
 
+**Rem**: Wat grote uitvoer achterhoudt voor ze een gesprek of agent in één beurt voorbij de bovengrens van 180.000 tokens duwt. De agent leest die uitvoer later, in delen (besluit 146).
+_Avoid_: contextgrens (de rem bewaakt ze), slot (dat weigert een opdracht; de rem laat ze uitvoeren)
+
 ## De metafoor van de metser
 
 **Metser**: Wie met gereedschap en vakmanschap op een werf een product bouwt. Een rol, geen persoon. De metser kiest het bestek en tekent de oplevering. Een agent is nooit de metser, ook niet als hij zelf een muur zet. Wie een product alleen gebruikt, zoals een dokter met een praktijk-app, is klant en geen metser. Bouwt een klant er op zijn eigen werf iets mee, dan is hij daar de metser. Persoonsgegevens ziet de metser alleen op schriftelijke vraag van de klant, via een beheerfunctie in het gebouw, nooit met zijn bouwgereedschap.
