@@ -75,7 +75,7 @@ git config --global core.hooksPath <werkkader>/hooks
 
 - `pre-commit`: weigert geheimen (gitleaks) en verboden woorden in wat toegevoegd wordt, en waarschuwt als de blokken in `AGENTS.md` verouderd zijn. Die waarschuwing houdt de commit niet tegen.
 - `commit-msg`: weigert verboden woorden in het commitbericht.
-- `pre-push`: weigert een push naar `main`. In een privé-repo mag die wel: zet daar `git config werkkader.pushNaarMain true`. Hij weigert ook elke push naar `production`, in elke repo en zonder uitschakelaar.
+- `pre-push`: weigert een push naar `main`. In een privé-repo mag die wel: zet daar `git config werkkader.pushNaarMain true`. Hij weigert ook elke push naar `production` en `vrijgegeven`, in elke repo en zonder uitschakelaar.
 
 Een verboden woord wordt geweigerd als los woord, en toegelaten binnen een id (`person.<naam>`). Voorbeelden: `tests/woordcontrole-voorbeelden.json`. De uitvoer noemt het woord nooit.
 
@@ -91,6 +91,7 @@ De plugin `werkkader` kijkt elke opdracht van een agent na voor ze loopt (`hooks
 - op GitHub: verwijderen, publiceren, mergen, en geheimen zetten of tonen;
 - een push die geschiedenis overschrijft of een tak wist;
 - een push naar `production`, een merge via de API of een koppeling, en een push die de git-hooks overslaat (zie Slot op `production`);
+- een versie van het werkkader dringend vrijgeven, of de tak `vrijgegeven` zetten of maken (zie Rijptijd);
 - `rm` buiten de map van de sessie en `/tmp`;
 - verwijderen via een koppeling, en versturen of wijzigen via Gmail, Google Agenda, n8n of Canva;
 - een comment zonder het merkteken, ook via een review of `gh api`;
@@ -133,7 +134,8 @@ De kanarie krijgt elke nieuwe `main` meteen, elke andere werkplek pas de vrijgeg
 
 - **Kanarie:** `git config --global werkkader.kanarie true`, één keer op die werkplek. Zonder instelling is een werkplek geen kanarie. De werkplek van het werkkader zelf, waar de sessie in de clone werkt, volgt vanzelf `main`.
 - **Een probleem:** een open issue in dit repo met het label `probleem` houdt nieuwe versies tegen voor elke werkplek behalve de kanarie, wie het ook opende. Na het sluiten tellen de 7 dagen opnieuw. Een versie die al vrijgegeven was voor het probleem gemeld werd, bereikt nog werkplekken die daarna starten. Alleen een nieuwere versie vervangt ze, bijvoorbeeld een dringende herstelling.
-- **Een dringende herstelling:** de eigenaar opent op GitHub [Actions, Vrijgeven](https://github.com/fabcet/werkkader/actions/workflows/vrijgeven.yml), kiest **Run workflow**, laat de tak op `main` staan en vult een reden in, zonder namen. De nieuwste `main` komt dan meteen vrij, ook met een open probleem. De reden blijft staan in een tag: `git tag -n99 -l 'dringend/*'`.
+- **Een dringende herstelling:** de eigenaar opent op GitHub [Actions, Vrijgeven](https://github.com/fabcet/werkkader/actions/workflows/vrijgeven.yml), kiest **Run workflow**, laat de tak op `main` staan en vult een reden in, zonder namen. De nieuwste `main` komt dan meteen vrij, ook met een open probleem. De reden blijft staan in een tag: `git tag -n99 -l 'dringend/*'`. Mislukte ze, start ze dan opnieuw met **Run workflow**: **Re-run** geeft niets vrij.
+- **Een agent geeft nooit zelf dringend vrij** (besluit 144). Hij zegt waarom het dringend is en geeft de eigenaar de link en de reden om te plakken. De hook van de plugin weigert het starten van de Action, `hooks/pre-push` een push naar `vrijgegeven`, en de Action zelf een herhaling. Zoals bij het slot op `production` zijn de opdrachten in de tests de lat, en vangt dit een vergissing, geen kwade wil.
 
 Kan de Action de issues niet lezen of de tak niet zetten, dan faalt ze en komt er niets vrij. Is het repo openbaar en 60 dagen zonder activiteit, dan zet GitHub de geplande taak uit. Er komt dan niets meer vrij, tot de eigenaar ze op de pagina van de Action weer aanzet.
 

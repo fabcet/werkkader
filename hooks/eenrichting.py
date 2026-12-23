@@ -1,7 +1,8 @@
 """PreToolUse-hook van de plugin werkkader: weigert wat niet terug te draaien is. De eigenaar voert dat zelf uit.
 
 De agent geeft de aanroep als JSON op stdin. Op stdout staat niets (laat door: de gewone permissies gelden) of
-permissionDecision "deny" met de reden. Bij twijfel weigert de hook. Hij houdt ook het slot op production dicht.
+permissionDecision "deny" met de reden. Bij twijfel weigert de hook. Hij houdt ook het slot op
+production en op de rijptijd dicht.
 
 Grens: de hook leest de tekst van de opdracht. Een opdracht die zich verstopt (base64, een script dat een pad
 samenstelt) komt erdoor. Hij vangt een vergissing, geen kwade wil.
@@ -72,6 +73,21 @@ CONFIG_WIST_CORE = re.compile(r"\s(?:--)?remove-section\s+['\"]?core\b(?!\.)", r
 NO_VERIFY = re.compile(r"\s['\"]?--no-veri\w*", re.IGNORECASE)
 GH_PRODUCTION = re.compile(r"\bgh\s+(?:repo\s+sync\b[^|;&\n]*\s(?:-b|--branch)|workflow\s+run\b[^|;&\n]*\s(?:-r|--ref))"
                            r"[=\s]*['\"]?(?:refs/heads/)?production(?![\w./-])", re.IGNORECASE)
+
+# Het slot op de rijptijd (besluit 144): alleen de eigenaar geeft een versie van het werkkader dringend vrij. De Action
+# Vrijgeven starten, of haar tak zelf zetten of maken. Een herhaling (gh run rerun <nummer>) noemt de Action niet:
+# scripts/vrijgeven.py weigert die zelf. Het getal is het nummer van de Action op GitHub.
+SLOT_RIJPTIJD = "een versie dringend vrijgeven, want alleen de eigenaar slaat de rijptijd over"
+ACTION_VRIJGEVEN = r"(?:vrijgeven(?:\.ya?ml)?|465122143)"
+NAAR_VRIJGEGEVEN = re.compile(r"""[\s:'"+](?:refs/)?(?:heads/)?vrijgegeven(?=$|[\s'"`)<>])""", re.IGNORECASE)
+# De Action is het eerste woord dat geen vlag of waarde van een vlag is: een andere Action mag "vrijgeven" als reden hebben.
+GH_VRIJGEVEN = re.compile(rf"""\bgh\s+workflow\s+run(?:\s+-{WAARDE}(?:\s+(?!-){WAARDE})?)*\s+['"]?(?:[\w./-]*/)?"""
+                          rf"""{ACTION_VRIJGEVEN}(?=$|[\s'"`)])"""
+                          r"""|\bgh\s+repo\s+sync\b[^|;&\n]*\s(?:-b|--branch)[=\s]*['"]?vrijgegeven(?![\w./-])""", re.IGNORECASE)
+API_VRIJGEVEN = re.compile(rf"/workflows/{ACTION_VRIJGEVEN}/dispatches\b"
+                           r"|/merge-upstream\b.*\bbranch=['\"]?vrijgegeven(?![\w./-])"
+                           r"|/git/refs\b.*\bref=['\"]?refs/heads/vrijgegeven(?![\w./-])"
+                           r"|\bcreateRef\b.*refs/heads/vrijgegeven(?![\w./-])", re.IGNORECASE | re.DOTALL)
 
 # Een regel met alleen een ontvanger van tekst, een heredoc met de begrenzer tussen aanhalingstekens en hoogstens
 # een omleiding naar een bestand (cat > bestand <<'EOF'). Dan voert de shell niets uit in de tekst: geen $(...),
@@ -164,6 +180,10 @@ MCP_MAAKT = re.compile(r"__create_(?:branch|pull_request|merge_request)$")
 # Het veld met de tak waar een koppeling op schrijft, zoals branch, ref of targetBranch. Niet waar ze van vertrekt.
 TAKVELD = re.compile(r"^(?!from|base|source|head).*(?:branch(?:_?name)?|ref)$", re.IGNORECASE)
 IS_PRODUCTION = re.compile(r"\s*(?:refs/)?(?:heads/)?production\s*", re.IGNORECASE)
+IS_VRIJGEGEVEN = re.compile(r"\s*(?:refs/)?(?:heads/)?vrijgegeven\s*", re.IGNORECASE)
+MCP_MAAKT_PR = re.compile(r"__create_(?:pull|merge)_request$")
+ACTIONVELD = re.compile(r"workflow", re.IGNORECASE)
+IS_ACTION_VRIJGEVEN = re.compile(rf"\s*(?:[\w./-]*/)?{ACTION_VRIJGEVEN}\s*", re.IGNORECASE)
 
 
 def voert_uit(zonder: str, doelen: list[str]) -> bool:
@@ -284,20 +304,25 @@ def _slot(opdracht: str) -> str:
     for m in GIT_PUSH.finditer(opdracht):
         if NAAR_PRODUCTION.search(m["args"]):
             return SLOT
+        if NAAR_VRIJGEGEVEN.search(m["args"]):
+            return SLOT_RIJPTIJD
         if ZONDER_GIT_HOOKS.search(m["opties"]) or NO_VERIFY.search(m["args"]):
             return "een push die de git-hooks overslaat, want die bewaken main en production"
     if any(_hooks_weg(m["args"]) for m in GIT_CONFIG.finditer(opdracht)):
         return "de git-hooks uitzetten, want die bewaken main en production"
+    if GH_VRIJGEVEN.search(opdracht):
+        return SLOT_RIJPTIJD
     return SLOT if GH_PRODUCTION.search(opdracht) else ""
 
 
-def _schrijft_op_production(waarde: object, veld: str = "") -> bool:
-    """Noemt een takveld in de invoer van een koppeling production, op elke diepte?"""
+def _noemt(waarde: object, veldnaam: re.Pattern[str], gezocht: re.Pattern[str], veld: str = "") -> bool:
+    """Heeft een veld met die naam in de invoer van een koppeling de gezochte waarde, op elke diepte?"""
     if isinstance(waarde, dict):
-        return any(_schrijft_op_production(w, str(v)) for v, w in waarde.items())
+        return any(_noemt(w, veldnaam, gezocht, str(v)) for v, w in waarde.items())
     if isinstance(waarde, list):
-        return any(_schrijft_op_production(w, veld) for w in waarde)
-    return isinstance(waarde, str) and TAKVELD.search(veld) is not None and IS_PRODUCTION.fullmatch(waarde) is not None
+        return any(_noemt(w, veldnaam, gezocht, veld) for w in waarde)
+    return (isinstance(waarde, (str, int)) and veldnaam.search(veld) is not None
+            and gezocht.fullmatch(str(waarde)) is not None)
 
 
 def _api(opdracht: str) -> tuple[str, bool, bool]:
@@ -318,6 +343,8 @@ def _api(opdracht: str) -> tuple[str, bool, bool]:
             reden = "een tak mergen"
         if API_OP_TAK.search(args) and API_PRODUCTION.search(args):
             reden = "production bijwerken, of er een workflow op starten"
+        if API_VRIJGEVEN.search(args) and "GET" not in methodes:
+            reden = SLOT_RIJPTIJD
         comment |= bool(API_COMMENT.search(args) and API_TEKST.search(args) and "GET" not in methodes)
         comment |= mutatie and API_MUTATIE_COMMENT.search(args) is not None
         wijzigt |= mutatie or "POST" in methodes
@@ -347,10 +374,14 @@ def _zonder_merkteken(opdracht: str, sessie: str) -> bool:
 def beslis_koppeling(tool: str, invoer: object = None) -> str:
     if WEIGER_MCP_NAAM.search(tool):
         return "niet terug te draaien: verwijderen of archiveren"
+    # Anders dan bij production telt de tak maken ook: dan krijgt elk project die versie.
+    if not LEEST.search(tool) and not MCP_MAAKT_PR.search(tool) and (
+            _noemt(invoer, TAKVELD, IS_VRIJGEGEVEN) or _noemt(invoer, ACTIONVELD, IS_ACTION_VRIJGEVEN)):
+        return SLOT_RIJPTIJD
     if not LEEST.search(tool) and not MCP_MAAKT.search(tool):
         if MCP_MERGE.search(tool):
             return "niet terug te draaien: een pull request mergen"
-        if _schrijft_op_production(invoer):
+        if _noemt(invoer, TAKVELD, IS_PRODUCTION):
             return SLOT
     if EXTERN.search(tool) and not LEZEN.search(tool):
         return "niet terug te draaien: versturen of wijzigen buiten dit project"

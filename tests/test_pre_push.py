@@ -113,3 +113,25 @@ def test_een_tak_die_op_production_lijkt_mag(repo):
     uit = git(repo, "push", "origin", "HEAD:refs/heads/voorstel/production", check=False)
 
     assert uit.returncode == 0, uit.stderr
+
+
+# --- het slot op de rijptijd: alleen de Action zet de tak vrijgegeven (besluit 144)
+
+
+def test_weigert_het_maken_en_bijwerken_van_vrijgegeven(repo):
+    assert git(repo, "push", "origin", "HEAD:refs/heads/vrijgegeven", check=False).returncode != 0
+    assert not op_remote(repo, "vrijgegeven")
+
+    git(repo, "push", "--no-verify", "origin", "HEAD:refs/heads/vrijgegeven")
+    voor = git(repo, "ls-remote", "origin", "refs/heads/vrijgegeven").stdout
+    git(repo, "commit", "-q", "--allow-empty", "-m", "nieuwer")
+    uit = git(repo, "push", "origin", "HEAD:vrijgegeven", check=False)
+
+    assert uit.returncode != 0 and "vrijgegeven" in uit.stderr
+    assert voor and git(repo, "ls-remote", "origin", "refs/heads/vrijgegeven").stdout == voor
+
+
+def test_een_tak_die_op_vrijgegeven_lijkt_mag(repo):
+    uit = git(repo, "push", "origin", "HEAD:refs/heads/voorstel/vrijgegeven", check=False)
+
+    assert uit.returncode == 0, uit.stderr

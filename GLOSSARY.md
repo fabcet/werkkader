@@ -39,6 +39,9 @@ _Avoid_: testproject, pilot
 **Rijptijd**: Hoe oud een nieuwe versie moet zijn voor ze verder mag: 14 dagen voor een versie van de basis, 7 dagen zonder probleem in de kanarie voor een versie van het werkkader. Een dringende herstelling mag ze overslaan, met een reden (besluiten 115 tot 117).
 _Avoid_: quarantaine, cooldown
 
+**Vrijgegeven versie**: De nieuwste versie van het werkkader die naar elk project mag, omdat ze de rijptijd haalde of omdat de eigenaar ze dringend vrijgaf. Het huis kan al verder staan (besluit 143).
+_Avoid_: getekende uitgave (die is ondertekend), laatste versie (dat is die van de kanarie)
+
 **Merkteken**: De regel `> *Door Claude, in een sessie.*` onder elk issue en elke comment van een agent. Nodig omdat een agent met het account van de eigenaar schrijft. Vervangt de Engelse regel van de skill `triage` (besluit 128).
 _Avoid_: handtekening (dat is die van een getekende uitgave)
 
