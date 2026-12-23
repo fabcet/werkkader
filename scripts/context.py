@@ -1,5 +1,5 @@
 #!/usr/bin/env -S uv run --no-project --python 3.12 python
-"""Hoe vol zit het geheugen van een sessie of agent, en is hij klaar? Uit zijn verslag (besluit 132).
+"""Hoe vol zit het geheugen van een sessie of agent, en is hij klaar? Uit zijn verslag (besluit 146).
 
     context.py meten <wie>...              één regel per verslag
     context.py wachten <wie> [--gemeld]    wacht tot er iets te doen is, dan één regel
@@ -32,6 +32,8 @@ import sys
 import tempfile
 import time
 
+import geheugensteun
+
 AFRONDEN = 150_000
 MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
@@ -46,6 +48,22 @@ MELDING = {
                 "verse sessie of agent. Kom nooit boven {maximum}." + HERKOMST,
     "TE-VOL": "je context staat op {nu} tokens, boven de bovengrens van {maximum}. Stop nu: bewaar je werk, schrijf "
               "op wat rest en draag over. Begin niets meer." + HERKOMST,
+}
+# Een sessie kan een gesprek met de eigenaar zijn, of een bouwer, keurder of hoofdsessie. Dat weet alleen zijzelf.
+MELDING_SESSIE = {
+    "AFRONDEN": "je context staat op {nu} tokens, vanaf {afronden} hoort alles bewaard te zijn. Praat je met de eigenaar: "
+                "werk nu, voor al de rest, de geheugensteun bij in {pad}: " + geheugensteun.DELEN + ". Bewaar ook je "
+                "werk, en werk daarna gewoon door: het gesprek vat zichzelf straks samen, voor {maximum}. Draag niet over "
+                "en vraag de eigenaar niets. Ben je een bouwer, een keurder of de hoofdsessie van een groot ticket: maak "
+                "alleen af wat halfweg is, schrijf op wat af is en wat rest, en draag over aan een verse." + HERKOMST,
+    "TE-VOL": "je context staat op {nu} tokens, boven de bovengrens van {maximum}: het gesprek is niet samengevat. Begin "
+              "niets meer en bewaar je werk. Praat je met de eigenaar: werk de geheugensteun bij in {pad}, start zelf een "
+              "nieuw gesprek met de tool create_session, met de inhoud van de geheugensteun en het pad van je worktree "
+              "in de opdracht, en geef de eigenaar de link in één regel. Kijk daarna met get_session: blijft het op "
+              "PENDING staan, dan zit de werkplek vol. Zeg dan dat het nieuwe gesprek vanzelf begint zodra de eigenaar "
+              "een gesprek afsluit dat klaar is. Lukt create_session niet, zeg dat dan, met de geheugensteun klaar om te "
+              "kopiëren. Werk er na de overdracht niet meer aan. Ben je een bouwer, een keurder of de hoofdsessie van een "
+              "groot ticket: stop nu, schrijf op wat rest en draag over." + HERKOMST,
 }
 ZELF = re.compile(r"\b(?:meten|wachten)\b[^\n]*\bzelf\b")
 
@@ -208,7 +226,9 @@ def melden(args) -> int:
             gemeld[woord].touch(exist_ok=False)
         except FileExistsError:
             return 0
-        tekst = f"{woord}: " + MELDING[woord].format(nu=nu, afronden=args.afronden, maximum=args.maximum)
+        melding = MELDING if agent else MELDING_SESSIE
+        tekst = f"{woord}: " + melding[woord].format(nu=nu, afronden=args.afronden, maximum=args.maximum,
+                                                     pad=geheugensteun.pad_van(invoer["session_id"]))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": tekst}}))
     except Exception as fout:
         print(f"context: niet gemeten: {fout!r}", file=sys.stderr)

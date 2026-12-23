@@ -53,8 +53,12 @@ meld_blokken() {
   [ -f AGENTS.md ] || return 0
   sync=$eigen_scripts/sync.py
   if zoek_kloon && [ -f "$kloon/scripts/sync.py" ]; then sync=$kloon/scripts/sync.py; fi
-  timeout 30 "$uv" run --no-project --python 3.12 python "$sync" --check . </dev/null 2>&1 \
-    | grep -q "^werkkader: blok '" || return 0
+  verschil=$(timeout 30 "$uv" run --no-project --python 3.12 python "$sync" --check . </dev/null 2>&1)
+  # Zonder dit venster vat een gesprek zichzelf te laat samen (besluit 146).
+  if printf '%s\n' "$verschil" | grep -q "^werkkader: autoCompactWindow "; then
+    echo "werkkader: .claude/settings.json zegt nog niet wanneer een gesprek zichzelf samenvat. Zet het zelf, zonder te vragen, en neem het mee in je eerste commit: \"$sync\" \"$PWD\""
+  fi
+  printf '%s\n' "$verschil" | grep -q "^werkkader: blok '" || return 0
   echo "werkkader: de blokken in AGENTS.md wijken af van het werkkader op deze werkplek. Kijk eerst na of ze niet nieuwer zijn. Zo niet, bijwerken: \"$sync\" \"$PWD\""
 }
 

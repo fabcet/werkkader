@@ -51,7 +51,7 @@ De eigenaar volgt [`docs/aansluiten.md`](docs/aansluiten.md), de agent de skill 
 
 ## Blokken in een repo
 
-`scripts/sync.py` schrijft de afspraken als blokken in de `AGENTS.md` van een repo, en zet `@AGENTS.md` bovenaan de `CLAUDE.md`. Zie `docs/adr/0001-blokken-in-agents-md.md`.
+`scripts/sync.py` schrijft de afspraken als blokken in de `AGENTS.md` van een repo, zet `@AGENTS.md` bovenaan de `CLAUDE.md`, en zet `autoCompactWindow` in `.claude/settings.json`: daarmee vat een gesprek zichzelf op tijd samen. Andere instellingen blijven staan. Zie `docs/adr/0001-blokken-in-agents-md.md`.
 
 ```sh
 uv run --no-project --python 3.12 python scripts/sync.py <repo>          # schrijft de blokken, zet @AGENTS.md bovenaan CLAUDE.md
@@ -127,7 +127,7 @@ Dit vangt een vergissing. GitHub zelf houdt niets tegen: de agent werkt met het 
 
 Met `WERKKADER_BIJWERKEN=1` werkt de plugin bij aan het begin van elke sessie (`scripts/bijwerken.sh`): de worktree naar de laatste `origin/main` (alleen fast-forward), dan de clone van werkkader, en als laatste de catalogus en de plugins. Heeft de sessie eigen commits, dan blijft de worktree staan en werkt de hook alleen de rest bij. Een nieuwe versie van een plugin geldt vanaf de volgende sessie. Mislukt een stap, dan geeft de hook één regel, slaat hij de volgende stappen over en gaat de sessie door.
 
-Op het einde, ook na een mislukte stap, vergelijkt de hook de blokken in `AGENTS.md` van het project met het werkkader (besluit 145): met de clone als die er is, anders met de plugin. Wijkt een blok af, dan zegt één regel dat, met de opdracht om het bij te werken. Het blok kan ook nieuwer zijn dan het werkkader op die werkplek (zie Rijptijd): kijk dat eerst na. De hook wijzigt zelf niets, en zwijgt als hij niet kan vergelijken, zoals zonder `uv`. Na `/clear` loopt deze hook niet.
+Op het einde, ook na een mislukte stap, vergelijkt de hook de blokken in `AGENTS.md` van het project met het werkkader (besluit 145): met de clone als die er is, anders met de plugin. Wijkt een blok af, dan zegt één regel dat, met de opdracht om het bij te werken. Het blok kan ook nieuwer zijn dan het werkkader op die werkplek (zie Rijptijd): kijk dat eerst na. Ontbreekt het venster voor het samenvatten in `.claude/settings.json`, dan vraagt een aparte regel de agent om het zelf te zetten. De hook wijzigt zelf niets, en zwijgt als hij niet kan vergelijken, zoals zonder `uv`. Na `/clear` loopt deze hook niet.
 
 De clone van werkkader is de map boven `core.hooksPath`: daaruit draaien de git-hooks. Staat ze op `main`, dan zet de hook ze op de laatste `origin/main` (de kanarie) of op `origin/vrijgegeven` (elke andere werkplek, zie Rijptijd), alleen fast-forward en nooit met een reset, stash of force. Bestanden buiten git blijven staan. Staat ze op een andere branch, heeft ze eigen commits terwijl die tak verder staat, of mislukt het ophalen of bijwerken, dan blijft ze zoals ze was. De ene regel noemt dan de reden en de commit van de clone. Zonder `core.hooksPath`, of als die niet naar een clone van werkkader wijst, slaat de kanarie deze stap stil over. Een andere werkplek laat dan ook de plugins staan, met één regel.
 
@@ -161,7 +161,7 @@ De maandronde loopt als geplande taak op de werkplek van het werkkader, op de tw
 
 ## Een groot ticket in stukken
 
-De skill `in-stukken` beschrijft de stappen (besluiten 131 tot 133). Ze steunt op twee scripts, die ook los bruikbaar zijn:
+De skill `in-stukken` beschrijft de stappen (besluiten 131, 133 en 146). Ze steunt op twee scripts, die ook los bruikbaar zijn:
 
 ```sh
 uv run --no-project --python 3.12 python scripts/context.py meten zelf      # hoe vol zit deze sessie of agent: OK, AFRONDEN of TE-VOL
@@ -171,6 +171,7 @@ uv run --no-project --python 3.12 python scripts/github.py issue comment <nummer
 
 - `context.py` leest het verslag van Claude Code. De vorm daarvan ligt niet officieel vast (`skills/misloop/claude-code.md`): valt er niets te meten, dan zegt het dat, met exitcode 2.
 - De hook `contextgrens` van de plugin (`hooks/contextgrens.sh`, besluit 145) meet na elke beurt met opdrachten en meldt de agent zelf de grens: één keer `AFRONDEN` vanaf 150.000 tokens en één keer `TE-VOL` vanaf 180.000. Een agent wordt op zijn eigen verslag gemeten, en alleen de laatste beurt telt. Zakt de context weer onder de eerste grens, zoals na een samenvatting, dan meldt hij elke grens opnieuw. Kan de hook niet meten, dan zwijgt hij en gaat het werk door. Wat al gemeld is, staat als leeg bestand `werkkader-context-*` in de tijdelijke map.
+- Een gesprek met de eigenaar draagt niet over, maar vat zichzelf samen (besluit 146). Claude Code start dat vanzelf rond 162.000 tokens, door `autoCompactWindow` in `.claude/settings.json`. De hook `geheugensteun` (`hooks/geheugensteun.sh`, `scripts/geheugensteun.py`) geeft bij het begin het pad van de geheugensteun, vraagt de samenvatting om de vier delen letterlijk te bewaren, en zet de geheugensteun daarna terug in de context. Ze staat in `~/.local/state/werkkader/geheugensteun/`, één bestand per sessie, en wordt nooit vanzelf gewist. Bij `TE-VOL` is het samenvatten mislukt: dan start de agent zelf een nieuw gesprek.
 - `github.py` plaatst een issue, een comment of een PR pas na de woordcontrole over de tekst en de titel, met dezelfde lijsten als een commit. Lukt de controle niet of ontbreekt het merkteken, dan plaatst het niets. De hook van de plugin herkent dit script niet als `gh`: het kijkt het merkteken daarom zelf na.
 
 ## Pagina

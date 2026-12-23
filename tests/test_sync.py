@@ -1,4 +1,5 @@
 """Gedrag van scripts/sync.py, langs de opdrachtregel (de enige seam)."""
+import json
 import pathlib
 import subprocess
 import sys
@@ -157,3 +158,51 @@ def test_een_map_die_niet_bestaat_geeft_een_fout(tmp_path):
     assert uit.returncode == 2
     assert "bestaat-niet" in uit.stderr
     assert "Traceback" not in uit.stderr
+
+
+def instellingen(repo):
+    return json.loads((repo / ".claude" / "settings.json").read_text(encoding="utf-8"))
+
+
+def test_zet_het_venster_voor_het_samenvatten_in_de_instellingen_van_het_project(repo):
+    uit = sync(repo)
+
+    assert uit.returncode == 0, uit.stderr
+    assert instellingen(repo) == {"autoCompactWindow": 195000}
+
+
+def test_laat_de_andere_instellingen_van_het_project_staan(repo):
+    (repo / ".claude").mkdir()
+    (repo / ".claude" / "settings.json").write_text(
+        '{"permissions": {"allow": ["Bash(één:*)"]}, "autoCompactWindow": 500000, "model": "opus"}', encoding="utf-8")
+
+    sync(repo)
+
+    assert instellingen(repo) == {"permissions": {"allow": ["Bash(één:*)"]}, "autoCompactWindow": 195000, "model": "opus"}
+    assert "één" in (repo / ".claude" / "settings.json").read_text(encoding="utf-8")
+
+
+def test_check_meldt_een_afwijkend_venster_en_schrijft_niets(repo):
+    sync(repo)
+    pad = repo / ".claude" / "settings.json"
+    pad.write_text("{}", encoding="utf-8")
+
+    uit = sync(repo, "--check")
+
+    assert uit.returncode == 1
+    assert "autoCompactWindow in .claude/settings.json" in uit.stderr
+    assert pad.read_text(encoding="utf-8") == "{}"
+
+
+@pytest.mark.parametrize("inhoud", ["{geen json", "[]"])
+def test_onleesbare_instellingen_geven_een_fout_en_er_wordt_niets_geschreven(repo, inhoud):
+    (repo / ".claude").mkdir()
+    pad = repo / ".claude" / "settings.json"
+    pad.write_text(inhoud, encoding="utf-8")
+
+    uit = sync(repo)
+
+    assert uit.returncode == 1
+    assert "settings.json" in uit.stderr and "Traceback" not in uit.stderr
+    assert pad.read_text(encoding="utf-8") == inhoud
+    assert not (repo / "AGENTS.md").exists()
