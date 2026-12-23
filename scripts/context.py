@@ -5,6 +5,8 @@
     context.py wachten <wie> [--gemeld]    wacht tot er iets te doen is, dan één regel
     context.py melden                      voor de hook contextgrens: leest zijn invoer op stdin, meldt elke grens die gehaald is,
                                            en in een gesprek al vanaf 110.000 BIJWERKEN: de geheugensteun
+    context.py begrenzen                   voor dezelfde hook na elke opdracht: houdt grote uitvoer achter die de beurt over
+                                           175.000 zou duwen, en zegt de agent hoe hij ze later leest
 
 <wie> is `zelf` (de sessie of agent die dit script start), het id van een sessie of agent, of het pad van een verslag.
 Schrijf `meten zelf` letterlijk in de opdracht en draai ze in de voorgrond: daaraan herkent het script je eigen verslag.
@@ -18,13 +20,15 @@ De regel begint met een woord:
            STIL       al --stil seconden niets nieuws in het verslag: ga kijken
            BEZIG      --duur is om: start het script opnieuw
 
-`hoogste` is de zwaarste beurt: de invoer, ook uit de cache, plus de uitvoer. `som` telt elke beurt op en dus de
+`hoogste` is de zwaarste beurt: de invoer, ook uit de cache, plus de uitvoer. `meten` telt ook de stand mee waarop een
+gesprek samengevat werd: daar zit de uitvoer van de opdrachten in die na de laatste beurt nog bijkwam. `som` telt elke beurt op en dus de
 cache telkens opnieuw: dat is geen kost. `melden` kijkt alleen naar de laatste beurt: na een
 samenvatting is de context weer kleiner. Exitcode 0 met een antwoord, 2 als er niets te meten valt.
 De vorm van een verslag: skills/misloop/claude-code.md.
 """
 
 import argparse
+import fcntl
 import json
 import os
 import pathlib
@@ -32,6 +36,7 @@ import re
 import sys
 import tempfile
 import time
+import uuid
 
 import geheugensteun
 
@@ -40,6 +45,16 @@ import geheugensteun
 BIJWERKEN = 110_000
 # Zo lang wacht de hook op de laatste beurt in het verslag. hooks/hooks.json geeft hem 10 seconden.
 WACHT_OP_BEURT = 3.0
+# Claude Code vat pas samen na een hele beurt, en een beurt kan veel opdrachten naast elkaar doen: in de keuring ging een
+# gesprek zo van 156.314 naar 206.265. Boven deze stand houdt `begrenzen` uitvoer achter. 5.000 onder de bovengrens, voor
+# wat de hook niet meetelt.
+RUIMTE_TOT = 175_000
+# Voorzichtig geschat: Nederlandse tekst telde in de proeven ongeveer 2 tekens per token, code meer.
+TEKENS_PER_TOKEN = 2
+# Zo korte uitvoer komt altijd door: ook een vol gesprek moet zijn geheugensteun lezen en een opvolger kunnen starten.
+KORT = 4_000
+# Een beeld telt in tokens niet zoals zijn tekens.
+BEELD = 5_000
 AFRONDEN = 150_000
 MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
@@ -74,6 +89,12 @@ MELDING_SESSIE = {
               "kopiëren. Werk er na de overdracht niet meer aan. Ben je een bouwer, een keurder of de hoofdsessie van een "
               "groot ticket: stop nu, schrijf op wat rest en draag over." + HERKOMST,
 }
+ACHTERGEHOUDEN = ("Niet getoond door de hook contextgrens van het werkkader: deze uitvoer van {tekens} tekens zou je context "
+                  "in één beurt voorbij de bovengrens duwen. ")
+LEES_LATER = ("Lees dit bestand in je volgende beurt opnieuw, alleen en niet naast andere opdrachten. Krijg je dit dan weer, "
+              "lees het dan in delen met offset en limit, van hoogstens {ruimte} tekens per beurt.")
+BEWAARD = ("De opdracht is wel uitgevoerd: draai ze niet opnieuw. De volledige uitvoer staat in {pad} . Lees dat bestand in je "
+           "volgende beurt met de tool Read, in delen met offset en limit, van hoogstens {ruimte} tekens per beurt.")
 ZELF = re.compile(r"\b(?:meten|wachten)\b[^\n]*\bzelf\b")
 
 
@@ -125,6 +146,12 @@ def beurten(regels: list[dict]) -> list[int]:
             sleutel = bericht.get("id") or f"regel {nr}"
             per_id[sleutel] = max(per_id.get(sleutel, 0), tokens)
     return list(per_id.values())
+
+
+def samengevat_op(regels: list[dict]) -> list[int]:
+    """De stand van de context telkens als het gesprek samengevat werd, zoals Claude Code ze zelf noteert."""
+    standen = [(d.get("compactMetadata") or {}).get("preTokens") for d in regels if d.get("subtype") == "compact_boundary"]
+    return [s for s in standen if isinstance(s, int)]
 
 
 def _blokken(d: dict, soort: str) -> list[dict]:
@@ -194,8 +221,8 @@ def stand(hoogste: int, args) -> str:
     return "TE-VOL" if hoogste >= args.maximum else "AFRONDEN" if hoogste >= args.afronden else "OK"
 
 
-def regel(woord: str, pad: pathlib.Path, per_beurt: list[int]) -> str:
-    return f"{woord} {pad.stem} hoogste={max(per_beurt, default=0)} som={sum(per_beurt)} beurten={len(per_beurt)}"
+def regel(woord: str, pad: pathlib.Path, per_beurt: list[int], samengevat: list[int] = []) -> str:
+    return f"{woord} {pad.stem} hoogste={max(per_beurt + samengevat, default=0)} som={sum(per_beurt)} beurten={len(per_beurt)}"
 
 
 def meten(args) -> int:
@@ -203,14 +230,15 @@ def meten(args) -> int:
     for wie in args.wie:
         try:
             pad = zoek(wie)
-            per_beurt = beurten(lees(pad))
+            regels = lees(pad)
+            per_beurt, samengevat = beurten(regels), samengevat_op(regels)
             if not per_beurt:
                 raise Fout(f"geen enkele beurt in {pad}")
         except (OSError, Fout) as fout:
             print(f"context: niet gemeten: {fout}", file=sys.stderr)
             code = 2
             continue
-        print(regel(stand(max(per_beurt), args), pad, per_beurt))
+        print(regel(stand(max(per_beurt + samengevat), args), pad, per_beurt, samengevat))
     return code
 
 
@@ -219,7 +247,7 @@ def wacht_op_beurt(pad: pathlib.Path, invoer: dict) -> None:
 
     Zonder dat meet de hook de vorige beurt, en die kan 20.000 tokens lager liggen. Komt ze niet, dan telt wat er staat.
     """
-    if not (opdrachten := invoer.get("tool_calls")):
+    if not (opdrachten := invoer.get("tool_calls") or ([invoer] if invoer.get("tool_use_id") else [])):
         return
     laatste = opdrachten[-1]["tool_use_id"].encode()
     einde_wacht = time.monotonic() + WACHT_OP_BEURT
@@ -227,15 +255,96 @@ def wacht_op_beurt(pad: pathlib.Path, invoer: dict) -> None:
         time.sleep(0.05)
 
 
+def verslag_van(invoer: dict) -> pathlib.Path:
+    """Het verslag van wie de hook start. In een agent wijst transcript_path naar de sessie erboven. Zijn eigen verslag
+    niet gevonden: een fout, want de sessie meten mag nooit."""
+    pad = pathlib.Path(invoer["transcript_path"])
+    if agent := invoer.get("agent_id"):
+        eigen_verslag = [p for p in verslagen_van_agents(pad, invoer["session_id"]) if p.stem == f"agent-{agent}"]
+        pad = max(eigen_verslag, key=lambda p: p.stat().st_mtime)
+    return pad
+
+
+def uitvoer_van(naam: str, antwoord) -> tuple[str, object, int]:
+    """De tekst die vervangen kan worden, een functie die een vervanging in dezelfde vorm zet, en de geschatte tokens.
+
+    Past de vorm niet bij de tool, dan toont Claude Code toch het origineel. Van een andere tool telt de uitvoer dus wel
+    mee, maar blijft ze staan.
+    """
+    if naam in ("Write", "Edit", "NotebookEdit"):  # het antwoord bevat het hele bestand, de agent ziet één regel
+        return "", None, 0
+    if isinstance(antwoord, str):
+        tekst, zet = antwoord, (lambda t: t) if naam.startswith("mcp__") else None
+    elif naam == "Read" and antwoord.get("type") == "text":
+        tekst, zet = antwoord["file"]["content"], lambda t: {**antwoord, "file": {**antwoord["file"], "content": t}}
+    elif naam == "Read" and antwoord.get("type") == "image" or naam == "Bash" and antwoord.get("isImage"):
+        return "", None, BEELD
+    elif naam == "Bash" and antwoord.get("persistedOutputPath"):  # Claude Code toont alleen het begin en het pad
+        return "", None, KORT // TEKENS_PER_TOKEN
+    elif naam == "Bash":
+        tekst = "\n".join(filter(None, (antwoord["stdout"], antwoord["stderr"])))
+        zet = lambda t: {**antwoord, "stdout": t, "stderr": ""}
+    elif naam.startswith("mcp__") and isinstance(antwoord, list):
+        andere = [b for b in antwoord if b.get("type") != "text"]
+        tekst = "\n".join(b["text"] for b in antwoord if b.get("type") == "text")
+        return tekst, lambda t: [{"type": "text", "text": t}, *andere], len(tekst) // TEKENS_PER_TOKEN + BEELD * len(andere)
+    else:
+        tekst, zet = json.dumps(antwoord, ensure_ascii=False), None
+    return tekst, zet, len(tekst) // TEKENS_PER_TOKEN
+
+
+def bewaar(tekst: str) -> pathlib.Path:
+    """Buiten git, alleen leesbaar voor deze gebruiker."""
+    map_ = pathlib.Path(tempfile.gettempdir()) / f"werkkader-uitvoer-{os.getuid()}"
+    map_.mkdir(mode=0o700, exist_ok=True)
+    if map_.is_symlink() or map_.stat().st_uid != os.getuid():
+        raise Fout(f"{map_} is niet van deze gebruiker")
+    pad = map_ / f"{uuid.uuid4().hex}.txt"
+    with open(os.open(pad, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+        f.write(tekst)
+    return pad
+
+
+def begrenzen(args) -> int:
+    """Faalt open, zoals melden. Opdrachten naast elkaar starten elk hun eigen hook: een slot telt ze samen."""
+    try:
+        invoer = json.load(sys.stdin)
+        naam = invoer["tool_name"]
+        tekst, zet, tokens = uitvoer_van(naam, invoer["tool_response"])
+        if not tokens:
+            return 0
+        pad = verslag_van(invoer)
+        wacht_op_beurt(pad, invoer)
+        regels = lees(pad)
+        nu = beurten(regels)[-1]
+        beurt = next(d["message"].get("id") for d in reversed(regels)
+                     if d.get("type") == "assistant" and isinstance(d.get("message"), dict) and d["message"].get("usage"))
+        teller = pathlib.Path(tempfile.gettempdir()) / f"werkkader-beurt-{os.getuid()}-{pad.stem}"
+        with open(teller, "a+", encoding="utf-8") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.seek(0)
+            vorige, _, al = f.read().partition(" ")
+            al = int(al) if vorige == beurt else 0
+            ruimte = args.ruimte_tot - nu - al
+            achter = zet and len(tekst) > KORT and tokens > ruimte
+            f.truncate(0)
+            f.write(f"{beurt} {al + (0 if achter else tokens)}")
+        if not achter:
+            return 0
+        per_beurt = max(KORT, (args.ruimte_tot - nu) * TEKENS_PER_TOKEN)
+        vervanging = ACHTERGEHOUDEN.format(tekens=len(tekst)) + (
+            LEES_LATER.format(ruimte=per_beurt) if naam == "Read" else BEWAARD.format(ruimte=per_beurt, pad=bewaar(tekst)))
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": zet(vervanging)}}))
+    except Exception as fout:
+        print(f"context: niet begrensd: {fout!r}", file=sys.stderr)
+    return 0
+
+
 def melden(args) -> int:
     """Faalt open: wat er ook misloopt, de agent merkt er niets van en werkt door."""
     try:
         invoer = json.load(sys.stdin)
-        pad = pathlib.Path(invoer["transcript_path"])
-        # In een agent is dat het verslag van de sessie erboven. Zijn eigen verslag niet gevonden: nooit de sessie meten.
-        if agent := invoer.get("agent_id"):
-            eigen_verslag = [p for p in verslagen_van_agents(pad, invoer["session_id"]) if p.stem == f"agent-{agent}"]
-            pad = max(eigen_verslag, key=lambda p: p.stat().st_mtime)
+        pad, agent = verslag_van(invoer), invoer.get("agent_id")
         wacht_op_beurt(pad, invoer)
         nu = beurten(lees(pad))[-1]  # geen enkele beurt: niet gemeten
         melding = MELDING if agent else MELDING_SESSIE
@@ -303,6 +412,9 @@ def main() -> int:
     h = sub.add_parser("melden", parents=[grenzen])
     h.add_argument("--bijwerken", type=int, default=BIJWERKEN)
     h.set_defaults(doe=melden)
+    b = sub.add_parser("begrenzen")
+    b.add_argument("--ruimte-tot", type=int, default=RUIMTE_TOT)
+    b.set_defaults(doe=begrenzen)
     w = sub.add_parser("wachten", parents=[grenzen])
     w.add_argument("wie")
     w.add_argument("--gemeld", action="store_true", help="de agent weet al dat hij moet afronden")

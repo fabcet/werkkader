@@ -1,11 +1,18 @@
 {
-  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, houdt de geheugensteun in de context, werkt de worktree en de plugins bij aan het begin van een sessie, en vergelijkt na /clear alleen de blokken (de laatste twee alleen met WERKKADER_BIJWERKEN=1)",
+  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, houdt uitvoer achter die een beurt erover zou duwen, houdt de geheugensteun in de context, werkt de worktree en de plugins bij aan het begin van een sessie, en vergelijkt na /clear alleen de blokken (de laatste twee alleen met WERKKADER_BIJWERKEN=1)",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash|Monitor|PowerShell|mcp__.*",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/eenrichting.sh || exit 2" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/contextgrens.sh begrenzen", "timeout": 10 }
         ]
       }
     ],

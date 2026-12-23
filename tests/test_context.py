@@ -74,6 +74,15 @@ def test_de_hoogste_telt_ook_als_de_context_later_kleiner_is(verslag):
     assert "AFRONDEN agent-abc hoogste=160000 " in draai("meten", verslag(beurt("a", 160_000), beurt("b", 30_000))).stdout
 
 
+def test_de_hoogste_telt_ook_de_stand_waarop_samengevat_werd(verslag):
+    """In de keuring stond een gesprek op 206.265 voor het samenvatten; de zwaarste beurt van de agent was 156.834."""
+    grens = {"type": "system", "subtype": "compact_boundary", "compactMetadata": {"trigger": "auto", "preTokens": 206_265}}
+
+    uit = draai("meten", verslag(beurt("a", 156_834), grens, beurt("b", 60_477)))
+
+    assert uit.stdout.startswith("TE-VOL ") and "hoogste=206265" in uit.stdout and "beurten=2" in uit.stdout
+
+
 @pytest.mark.parametrize("tokens,woord", [(149_999, "OK"), (150_000, "AFRONDEN"), (179_999, "AFRONDEN"),
                                           (180_000, "TE-VOL")])
 def test_de_grenzen(verslag, tokens, woord):
@@ -426,3 +435,123 @@ def test_een_agent_draagt_over_en_start_geen_gesprek(hook, tokens):
 
     assert "draag over" in tekst_
     assert "create_session" not in tekst_ and "geheugensteun" not in tekst_
+
+
+# Begrenzen, als hook: de uitvoer van één beurt mag het gesprek niet over de bovengrens duwen
+
+GROOT = "woord " * 7_000  # 42.000 tekens, hoogstens 21.000 tokens
+
+
+def gelezen(t):
+    return {"type": "text", "file": {"filePath": "/x/deel.txt", "content": t, "numLines": 1, "startLine": 1, "totalLines": 1}}
+
+
+@pytest.fixture
+def rem(tmp_path):
+    """Start de hook na één opdracht, zoals de plugin. Geeft wat de agent in de plaats krijgt, of None: niets veranderd."""
+    map_ = tmp_path / "projects" / "-werk-iets"
+    (map_ / "s1" / "subagents").mkdir(parents=True)
+    (tmp_path / "tmp").mkdir()
+
+    def start(id_, antwoord, naam="Read", agent=None, stdin=None, **verslagen):
+        for wie, regels in verslagen.items():
+            pad = map_ / ("s1.jsonl" if wie == "s1" else f"s1/subagents/agent-{wie}.jsonl")
+            pad.write_text("".join(json.dumps(r) + "\n" for r in regels))
+        invoer = {"session_id": "s1", "transcript_path": str(map_ / "s1.jsonl"), "hook_event_name": "PostToolUse",
+                  "tool_name": naam, "tool_input": {}, "tool_response": antwoord, "tool_use_id": id_}
+        if agent:
+            invoer["agent_id"] = agent
+        uit = subprocess.run([str(HOOK), "begrenzen"], input=json.dumps(invoer) if stdin is None else stdin, timeout=30,
+                             capture_output=True, text=True, env={**os.environ, "TMPDIR": str(tmp_path / "tmp")})
+        assert uit.returncode == 0
+        if not uit.stdout:
+            return None
+        antwoord = json.loads(uit.stdout)["hookSpecificOutput"]
+        assert antwoord["hookEventName"] == "PostToolUse"
+        return antwoord["updatedToolOutput"]
+    return start
+
+
+def test_vier_grote_bestanden_in_een_beurt_blijven_onder_de_bovengrens(rem):
+    """De proef van de keurder: vier bestanden naast elkaar vanaf 130.000. Twee passen, de rest leest de agent later."""
+    ids = ["t1", "t2", "t3", "t4"]
+    s1 = [beurt("a", 130_000, *(opdracht(i, "Read") for i in ids))]
+
+    uit = [rem(i, gelezen(GROOT), s1=s1) for i in ids]
+
+    assert uit[:2] == [None, None]
+    for vervangen in uit[2:]:
+        assert vervangen["type"] == "text" and vervangen["file"]["filePath"] == "/x/deel.txt"  # de vorm van Read blijft
+        assert GROOT not in vervangen["file"]["content"] and "lees" in vervangen["file"]["content"].lower()
+
+
+def test_opdrachten_die_tegelijk_eindigen_tellen_samen(rem):
+    ids = [f"t{i}" for i in range(6)]
+    s1 = [beurt("a", 130_000, *(opdracht(i, "Read") for i in ids))]
+    rem("t9", "kort", s1=s1)
+    uit = {}
+    draden = [threading.Thread(target=lambda i=i: uit.update({i: rem(i, gelezen(GROOT))})) for i in ids]
+    for d in draden:
+        d.start()
+    for d in draden:
+        d.join()
+
+    assert sum(u is None for u in uit.values()) == 2
+
+
+def test_een_nieuwe_beurt_begint_opnieuw_te_tellen(rem):
+    a, b = beurt("a", 130_000, opdracht("t1", "Read"), opdracht("t2", "Read"), opdracht("t3", "Read")), beurt("b", 40_000, opdracht("t4", "Read"))
+
+    assert [rem(i, gelezen(GROOT), s1=[a]) is None for i in ("t1", "t2", "t3")] == [True, True, False]
+    assert rem("t4", gelezen(GROOT), s1=[a, b]) is None
+
+
+def test_uitvoer_van_een_opdracht_met_gevolgen_blijft_leesbaar_in_een_bestand(rem):
+    """De opdracht is al uitgevoerd: opnieuw draaien kan kwaad, dus wijst de tekst naar de bewaarde uitvoer."""
+    s1 = [beurt("a", 170_000, opdracht("t1"), opdracht("t2", "mcp__iets__lijst"))]
+    bash = {"stdout": GROOT, "stderr": "let op", "interrupted": False, "isImage": False, "noOutputExpected": False}
+
+    uit = rem("t1", bash, naam="Bash", s1=s1)
+    mcp = rem("t2", [{"type": "text", "text": GROOT}], naam="mcp__iets__lijst")
+
+    assert {**uit, "stdout": "", "stderr": ""} == {**bash, "stdout": "", "stderr": ""}
+    for tekst_ in (uit["stdout"], mcp[0]["text"]):
+        assert len(tekst_) < 1_000 and "niet opnieuw" in tekst_
+        [pad] = [w.rstrip(".,:") for w in tekst_.split() if w.startswith("/")]
+        assert GROOT in pathlib.Path(pad).read_text() and pathlib.Path(pad).stat().st_mode & 0o077 == 0
+
+
+def test_korte_uitvoer_komt_altijd_door(rem):
+    """Anders kan een vol gesprek zijn geheugensteun niet meer lezen of een nieuw gesprek starten."""
+    assert rem("t1", gelezen("woord " * 500), s1=[beurt("a", 185_000, opdracht("t1", "Read"))]) is None
+
+
+def test_een_agent_wordt_begrensd_op_zijn_eigen_verslag(rem):
+    vol, leeg = [beurt("a", 170_000, opdracht("t1", "Read"))], [beurt("b", 20_000, opdracht("t1", "Read"))]
+
+    assert rem("t1", gelezen(GROOT), agent="a1", s1=vol, a1=leeg) is None
+    assert rem("t1", gelezen(GROOT), agent="a2", s1=leeg, a2=vol) is not None
+
+
+def test_de_rem_faalt_open(rem):
+    for stdin in ("", "geen json", "[]", "{}"):
+        assert rem("t1", "", stdin=stdin) is None
+    assert rem("t1", gelezen(GROOT)) is None  # geen verslag
+
+
+def test_de_plugin_begrenst_elke_opdracht():
+    [groep] = json.loads((HOOK.parent / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PostToolUse"]
+
+    assert "matcher" not in groep
+    assert groep["hooks"][0]["command"] == '"${CLAUDE_PLUGIN_ROOT}"/hooks/contextgrens.sh begrenzen'
+    assert groep["hooks"][0]["timeout"] <= 10
+
+
+def test_uitvoer_die_claude_code_zelf_al_in_een_bestand_zette_blijft_staan(rem):
+    """De agent ziet daarvan alleen het begin en het pad: ze telt bijna niet mee en hoeft niet vervangen."""
+    s1 = [beurt("a", 150_000, opdracht("t1"), opdracht("t2", "Read"))]
+    bash = {"stdout": GROOT, "stderr": "", "interrupted": False, "isImage": False, "noOutputExpected": False,
+            "persistedOutputPath": "/x/uitvoer.txt", "persistedOutputSize": 42_000}
+
+    assert rem("t1", bash, naam="Bash", s1=s1) is None
+    assert rem("t2", gelezen(GROOT)) is None  # 21.000 van de 25.000 die nog mogen

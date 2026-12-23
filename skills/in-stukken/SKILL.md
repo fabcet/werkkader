@@ -68,7 +68,7 @@ Start elke agent in de achtergrond (`run_in_background: true`): in de voorgrond 
 
 ## De grens
 
-Een bouwer, keurder of hoofdsessie rondt af bij 150.000 tokens context, en niemand komt boven 180.000. De meting beslist, niet je gevoel. Ze loopt een beurt achter, daarom ligt er marge tussen de twee. De hook `contextgrens` meldt een grens aan wie ze haalt, met hetzelfde woord `AFRONDEN` of `TE-VOL`. Blijft de melding uit, dan bewijst dat niets: blijf meten.
+Een bouwer, keurder of hoofdsessie rondt af bij 150.000 tokens context, en niemand komt boven 180.000. De meting beslist, niet je gevoel. Ze loopt een beurt achter, daarom ligt er marge tussen de twee. De hook `contextgrens` meldt een grens aan wie ze haalt, met hetzelfde woord `AFRONDEN` of `TE-VOL`. Blijft de melding uit, dan bewijst dat niets: blijf meten. Dicht bij de grens houdt dezelfde hook grote uitvoer achter en zegt hij hoe je ze later leest: volg dat, en draai een opdracht met gevolgen niet opnieuw.
 
 Wie de grens haalt:
 
