@@ -38,6 +38,8 @@ import geheugensteun
 # Het samenvatten start al kort na 150.000 (scripts/sync.py). In een proef las een gesprek 20.000 tokens per beurt: de
 # melding op 150.000 kwam dan te laat om de geheugensteun nog bij te werken.
 BIJWERKEN = 110_000
+# Zo lang wacht de hook op de laatste beurt in het verslag. hooks/hooks.json geeft hem 10 seconden.
+WACHT_OP_BEURT = 3.0
 AFRONDEN = 150_000
 MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
@@ -212,6 +214,19 @@ def meten(args) -> int:
     return code
 
 
+def wacht_op_beurt(pad: pathlib.Path, invoer: dict) -> None:
+    """Het programma schrijft het verslag met vertraging: wacht tot de beurt van deze opdrachten erin staat.
+
+    Zonder dat meet de hook de vorige beurt, en die kan 20.000 tokens lager liggen. Komt ze niet, dan telt wat er staat.
+    """
+    if not (opdrachten := invoer.get("tool_calls")):
+        return
+    laatste = opdrachten[-1]["tool_use_id"].encode()
+    einde_wacht = time.monotonic() + WACHT_OP_BEURT
+    while b"\n" not in pad.read_bytes().partition(laatste)[2] and time.monotonic() < einde_wacht:
+        time.sleep(0.05)
+
+
 def melden(args) -> int:
     """Faalt open: wat er ook misloopt, de agent merkt er niets van en werkt door."""
     try:
@@ -221,6 +236,7 @@ def melden(args) -> int:
         if agent := invoer.get("agent_id"):
             eigen_verslag = [p for p in verslagen_van_agents(pad, invoer["session_id"]) if p.stem == f"agent-{agent}"]
             pad = max(eigen_verslag, key=lambda p: p.stat().st_mtime)
+        wacht_op_beurt(pad, invoer)
         nu = beurten(lees(pad))[-1]  # geen enkele beurt: niet gemeten
         melding = MELDING if agent else MELDING_SESSIE
         woord = stand(nu, args)
