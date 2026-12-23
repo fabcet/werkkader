@@ -292,7 +292,7 @@ def test_bijwerken_stasht_nooit_in_de_clone(plek):
     assert plek.git(kloon, "stash", "list") == ""
 
 
-def blokken(repo, inhoud, venster='{"autoCompactWindow": 195000}'):
+def blokken(repo, inhoud, venster='{"autoCompactWindow": 185000}'):
     (repo / ".claude").mkdir(exist_ok=True)
     (repo / ".claude" / "settings.json").write_text(venster, encoding="utf-8")
     (repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")

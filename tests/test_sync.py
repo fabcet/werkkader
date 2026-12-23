@@ -168,7 +168,7 @@ def test_zet_het_venster_voor_het_samenvatten_in_de_instellingen_van_het_project
     uit = sync(repo)
 
     assert uit.returncode == 0, uit.stderr
-    assert instellingen(repo) == {"autoCompactWindow": 195000}
+    assert instellingen(repo) == {"autoCompactWindow": 185000}
 
 
 def test_laat_de_andere_instellingen_van_het_project_staan(repo):
@@ -178,7 +178,7 @@ def test_laat_de_andere_instellingen_van_het_project_staan(repo):
 
     sync(repo)
 
-    assert instellingen(repo) == {"permissions": {"allow": ["Bash(één:*)"]}, "autoCompactWindow": 195000, "model": "opus"}
+    assert instellingen(repo) == {"permissions": {"allow": ["Bash(één:*)"]}, "autoCompactWindow": 185000, "model": "opus"}
     assert "één" in (repo / ".claude" / "settings.json").read_text(encoding="utf-8")
 
 

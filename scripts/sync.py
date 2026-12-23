@@ -20,8 +20,8 @@ PATROON = re.compile(
 )
 LEEG = "<!-- werkkader:begin alle -->\n<!-- werkkader:end alle -->\n"
 VERWIJZING = "@AGENTS.md"
-# Het samenvatten start ongeveer 33.000 tokens onder dit venster, dus rond 162.000. Gemeten: scripts/context.py.
-VENSTER = 195_000
+# Het samenvatten start ongeveer 33.000 tokens onder dit venster, dus rond 152.000. Meting: besluit 146.
+VENSTER = 185_000
 
 
 class OnbekendBlok(Exception):

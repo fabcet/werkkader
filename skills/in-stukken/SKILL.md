@@ -80,7 +80,7 @@ Een verse agent in dezelfde rol doet de rest, vanaf het logboek en `git log`. Ee
 
 **Praat je met de eigenaar?** Dan draag je niet over: het gesprek vat zichzelf samen en je werkt verder. De eigenaar kopieert niets.
 
-1. Houd tijdens het werk de geheugensteun bij: de beslissingen van de eigenaar in eigen woorden, wat af is, wat rest, en welke vraag op de eigenaar wacht. Een hook geeft het pad aan het begin van het gesprek. Bij een groot ticket hoort het pad van het logboek erin.
+1. Houd tijdens het werk de geheugensteun bij: de beslissingen van de eigenaar in eigen woorden, wat af is, wat rest, en welke vraag op de eigenaar wacht. Een hook geeft het pad aan het begin van het gesprek, en herinnert je er met `BIJWERKEN` aan vanaf 110.000 tokens. Bij een groot ticket hoort het pad van het logboek erin.
 2. Bij `AFRONDEN` werk je ze bij voor al de rest, en werk je door.
 3. Na het samenvatten krijg je ze terug. Zeg in één regel dat het gesprek samengevat is, zonder vraag, en ga verder.
 4. Bij `TE-VOL` is het samenvatten mislukt. Start zelf een nieuw gesprek met `create_session`, met de geheugensteun in de opdracht, en geef de link. Blijft het op `PENDING`, dan zit de werkplek vol: zeg dat het begint zodra de eigenaar een gesprek afsluit dat klaar is. Werk er daarna niet meer aan.
