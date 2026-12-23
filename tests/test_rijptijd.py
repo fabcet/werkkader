@@ -261,3 +261,18 @@ def test_de_taak_op_github_heeft_kleine_rechten_en_geen_reden_in_de_shell():
     assert re.findall(r"^ +(\S+): (?:read|write)$", taak, flags=re.M) == ["contents", "issues"]
     assert all(re.search(r"@[0-9a-f]{40} ", r) for r in taak.splitlines() if "uses:" in r)
     assert [r.strip() for r in taak.splitlines() if "inputs." in r] == ["VRIJGEVEN_REDEN: ${{ inputs.reden }}"]
+
+
+def test_een_herhaalde_dringende_vrijgave_geeft_niets_vrij(rijp):
+    # Een agent kan een vroegere vrijgave herhalen: dan staat er intussen een nieuwere main.
+    rijp.vrijgeven()
+    rijp.versie("fix", 0)
+    uit = rijp.vrijgeven(GITHUB_EVENT_NAME="workflow_dispatch", VRIJGEVEN_REDEN="lek", GITHUB_TRIGGERING_ACTOR="baas",
+                         GITHUB_RUN_ATTEMPT="2")
+    assert uit.returncode == 1 and "Run workflow" in uit.stderr
+    assert rijp.tak() == rijp.oud
+
+
+def test_de_dagelijkse_vrijgave_mag_herhaald_worden(rijp):
+    assert rijp.vrijgeven(GITHUB_RUN_ATTEMPT="2").returncode == 0
+    assert rijp.tak() == rijp.oud

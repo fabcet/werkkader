@@ -3,7 +3,7 @@
 Loopt op GitHub (.github/workflows/vrijgeven.yml), in een volledige clone. Elke dag: de nieuwste versie die 7 dagen op
 `main` staat, tenzij een issue met het label `probleem` open staat of minder dan 7 dagen geleden dichtging. Met de hand
 (workflow_dispatch): meteen de nieuwste `main`, met een reden van de eigenaar in VRIJGEVEN_REDEN. Die reden blijft staan
-in een tag `dringend/<datum>-<commit>`.
+in een tag `dringend/<datum>-<commit>`. Zo'n vrijgave herhalen (Re-run) kan niet.
 
 De tak gaat alleen vooruit. Exitcode 1: er liep iets mis en er is niets vrijgegeven.
 """
@@ -76,6 +76,9 @@ def vrijgeven():
         reden = os.environ.get("VRIJGEVEN_REDEN", "").strip()
         if not reden:
             raise Fout("een dringende herstelling vraagt een reden")
+        # Een agent werkt met het account van de eigenaar, en zijn hook ziet niet welke Action hij herhaalt (besluit 144).
+        if os.environ.get("GITHUB_RUN_ATTEMPT", "1") != "1":
+            raise Fout("een dringende vrijgave herhalen kan niet, start ze opnieuw met Run workflow")
         if os.environ.get("GITHUB_TRIGGERING_ACTOR") != eigenaar["login"]:
             raise Fout("alleen de eigenaar slaat de rijptijd over")
         sha = draai("git", "rev-parse", "origin/main")

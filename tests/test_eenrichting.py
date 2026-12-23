@@ -829,3 +829,72 @@ def test_het_slot_blijft_snel(opdracht):
     begin = time.monotonic()
     bash(opdracht)
     assert time.monotonic() - begin < 10
+
+
+# --- het slot op de rijptijd: alleen de eigenaar geeft een versie dringend vrij (besluit 144)
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh workflow run vrijgeven.yml -f reden='lek in de hook'",
+    "gh workflow run vrijgeven.yml --ref main -f reden=lek",
+    "gh workflow run --ref main vrijgeven.yml -f reden=lek",
+    "gh workflow run -f reden='een lek' vrijgeven.yml",
+    "gh workflow run Vrijgeven -f reden=lek",
+    "gh workflow run \"vrijgeven.yml\" --json < reden.json",
+    "gh workflow run .github/workflows/vrijgeven.yml -f reden=lek",
+    "gh workflow run -R iemand/werkkader vrijgeven.yml -f reden=lek",
+    "gh workflow run 465122143 -f reden=lek",  # het nummer van dezelfde Action
+    "cd /werk/werkkader && gh workflow run vrijgeven.yml",
+    "bash -c 'gh workflow run vrijgeven.yml'",
+    "gh api repos/iemand/werkkader/actions/workflows/vrijgeven.yml/dispatches -f ref=main -f 'inputs[reden]=lek'",
+    "gh api -X POST repos/iemand/werkkader/actions/workflows/465122143/dispatches --input reden.json",
+    "git push origin vrijgegeven",
+    "git push origin main:vrijgegeven",
+    "git push origin origin/main:refs/heads/vrijgegeven",
+    "git -C /werk/werkkader push origin 'main:vrijgegeven'",
+    # De tak maken is ook vrijgeven, anders dan bij production.
+    "gh api repos/iemand/werkkader/git/refs -f ref=refs/heads/vrijgegeven -f sha=abc123",
+    "gh api graphql -f query='mutation { createRef(input: {name: \"refs/heads/vrijgegeven\"}) { clientMutationId } }'",
+    "gh api repos/iemand/werkkader/merge-upstream -f branch=vrijgegeven",
+    "gh repo sync iemand/werkkader --branch vrijgegeven",
+])
+def test_slot_op_de_rijptijd_weigert(opdracht):
+    assert bash(opdracht) == "weigert"
+
+
+@pytest.mark.parametrize("opdracht", [
+    "gh workflow run pagina.yml",
+    "gh workflow run uitrol.yml -f reden='nu vrijgeven'",
+    "gh workflow run uitrol.yml -f naam=vrijgeven.yml",
+    "gh workflow run vrijgeven-test.yml",
+    "gh workflow run 123",
+    "gh workflow view vrijgeven.yml",
+    "gh run list --workflow vrijgeven.yml",
+    "gh run rerun 123",  # een herhaalde dringende vrijgave weigert scripts/vrijgeven.py zelf
+    "gh api repos/iemand/werkkader/actions/workflows/vrijgeven.yml/runs",
+    "gh api repos/iemand/x/actions/workflows/pagina.yml/dispatches -f ref=main",
+    "gh api repos/iemand/werkkader/git/ref/heads/vrijgegeven",
+    "gh api repos/iemand/x/git/refs -f ref=refs/heads/voorstel/vrijgegeven -f sha=abc123",
+    "git fetch origin vrijgegeven",
+    "git log origin/vrijgegeven..origin/main",
+    "git push -u origin voorstel/dringende-vrijgave",
+    "git push -u origin voorstel/vrijgegeven",
+    "git commit -m 'de tak vrijgegeven'",
+])
+def test_slot_op_de_rijptijd_laat_door(opdracht):
+    assert bash(opdracht) == "laat-door"
+
+
+@pytest.mark.parametrize("tool, invoer, verwacht", [
+    ("mcp__github__actions_run_trigger", {"method": "run_workflow", "workflow_id": "vrijgeven.yml", "ref": "main"}, "weigert"),
+    ("mcp__github__run_workflow", {"workflow_id": 465122143, "ref": "main"}, "weigert"),
+    ("mcp__github__push_files", {"branch": "vrijgegeven", "files": []}, "weigert"),
+    ("mcp__github__create_branch", {"branch": "vrijgegeven", "from_branch": "main"}, "weigert"),
+    ("mcp__github__actions_run_trigger", {"method": "run_workflow", "workflow_id": "pagina.yml", "ref": "main"}, "laat-door"),
+    ("mcp__github__actions_get", {"method": "get_workflow", "workflow_id": "vrijgeven.yml"}, "laat-door"),
+    ("mcp__github__list_commits", {"branch": "vrijgegeven"}, "laat-door"),
+    ("mcp__github__create_branch", {"branch": "voorstel/x", "from_branch": "vrijgegeven"}, "laat-door"),
+    ("mcp__github__create_pull_request", {"base": "main", "head": "voorstel/x", "title": "vrijgeven"}, "laat-door"),
+])
+def test_slot_op_de_rijptijd_koppeling(tool, invoer, verwacht):
+    assert beslis(tool, invoer) == verwacht
