@@ -824,7 +824,15 @@ def test_slot_leeswoord_achteraan(tool, invoer, verwacht):
 
 @pytest.mark.parametrize("opdracht", ["git -C " + "$(" * 5000 + " push", "git" + " -C $(a b)" * 3000, "git config " * 4000,
                                       "git config core.hooksPath" + " -x" * 8000,
-                                      "git" + " -c a=b" * 4000, "git push " + "'a' " * 8000, "git " * 5000 + "push"])
+                                      "git" + " -c a=b" * 4000, "git push " + "'a' " * 8000, "git " * 5000 + "push",
+                                      # Het slot op de rijptijd (issue 50).
+                                      "gh workflow run" + " -f a=b" * 4000 + " uitrol.yml; echo klaar",
+                                      "gh workflow run " + "vrijgeven.yml" * 4000,
+                                      "gh api" + " -f ref=refs/heads/tak" * 4000 + " repos/iemand/x/git/refs",
+                                      "gh api" + " repos/iemand/x/git/refs" * 1500,
+                                      "gh api" + " repos/iemand/x/merge-upstream" * 4000,
+                                      "gh api" + " -f a=\"" * 4001 + " repos/iemand/x/git/refs",
+                                      "gh api -f" + " =" * 8000])
 def test_het_slot_blijft_snel(opdracht):
     begin = time.monotonic()
     bash(opdracht)
@@ -857,6 +865,26 @@ def test_het_slot_blijft_snel(opdracht):
     "gh api graphql -f query='mutation { createRef(input: {name: \"refs/heads/vrijgegeven\"}) { clientMutationId } }'",
     "gh api repos/iemand/werkkader/merge-upstream -f branch=vrijgegeven",
     "gh repo sync iemand/werkkader --branch vrijgegeven",
+    # Een teken van de shell vlak achter de naam van de Action (issue 50).
+    "gh workflow run vrijgeven.yml; echo klaar",
+    "gh workflow run vrijgeven.yml|cat",
+    "gh workflow run vrijgeven.yml&",
+    "gh workflow run vrijgeven.yml&& echo klaar",
+    "gh workflow run vrijgeven.yml>uit.txt",
+    "gh workflow run vrijgeven.yml<reden.json",
+    "gh workflow run --ref main -f reden='een lek' vrijgeven.yml; echo klaar",
+    "gh workflow run Vrijgeven; echo klaar",
+    "gh workflow run 465122143; echo klaar",
+    # Bij gh api maakt de volgorde van pad en velden niet uit.
+    "gh api -f ref=refs/heads/vrijgegeven -f sha=abc repos/iemand/werkkader/git/refs",
+    "gh api -X POST -f 'ref=refs/heads/vrijgegeven' -f sha=abc \"repos/iemand/werkkader/git/refs\"",
+    "gh api -f branch=vrijgegeven repos/iemand/werkkader/merge-upstream",
+    # In een bestand ziet de hook niet welke tak het is: altijd weigeren, in elk project.
+    "gh api repos/iemand/werkkader/git/refs --input ref.json",
+    "gh api --input ref.json repos/iemand/werkkader/git/refs",
+    "gh api -X POST repos/iemand/x/git/refs --input=- < ref.json",
+    "gh api repos/$(gh repo view --json nameWithOwner -q '.nameWithOwner')/git/refs --input ref.json",
+    "bash -c \"gh api \\\"repos/iemand/x/git/refs\\\" --input \\\"ref.json\\\"\"",
 ])
 def test_slot_op_de_rijptijd_weigert(opdracht):
     assert bash(opdracht) == "weigert"
@@ -880,9 +908,27 @@ def test_slot_op_de_rijptijd_weigert(opdracht):
     "git push -u origin voorstel/dringende-vrijgave",
     "git push -u origin voorstel/vrijgegeven",
     "git commit -m 'de tak vrijgegeven'",
+    "gh workflow run uitrol.yml; echo vrijgeven.yml",
+    "gh workflow run vrijgeven-test.yml; echo klaar",
+    "gh api -f sha=abc -f ref=refs/heads/voorstel/vrijgegeven repos/iemand/x/git/refs",
+    "gh api -f branch=voorstel/vrijgegeven repos/iemand/x/merge-upstream",
+    "gh api -X GET -f ref=refs/heads/vrijgegeven repos/iemand/x/git/refs",
+    "gh api repos/iemand/x/git/refs",
+    "gh api --method GET repos/iemand/x/git/refs --input vraag.json",
+    "gh api repos/iemand/x/issues --input issue.json",
+    # Een issue dat de twee noemt, maakt geen tak.
+    "gh api repos/iemand/x/issues --input issue.json -f body='over /git/refs met --input'",
+    "gh api repos/iemand/x/git/refs -f ref=refs/heads/tak -f sha=abc -f x='niet met --input'",
+    "gh api repos/iemand/x/issues -f title=t -f body='zet ref=refs/heads/vrijgegeven niet op /git/refs'",
 ])
 def test_slot_op_de_rijptijd_laat_door(opdracht):
     assert bash(opdracht) == "laat-door"
+
+
+def test_de_reden_bij_een_tak_uit_een_bestand_noemt_de_andere_vorm():
+    invoer = {"tool_name": "Bash", "tool_input": {"command": "gh api repos/iemand/x/git/refs --input ref.json"}, "cwd": SESSIE}
+    uit = json.loads(start(json.dumps(invoer)).stdout)["hookSpecificOutput"]
+    assert "-f ref=refs/heads/<tak> -f sha=<commit>" in uit["permissionDecisionReason"]
 
 
 @pytest.mark.parametrize("tool, invoer, verwacht", [

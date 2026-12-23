@@ -82,12 +82,18 @@ ACTION_VRIJGEVEN = r"(?:vrijgeven(?:\.ya?ml)?|465122143)"
 NAAR_VRIJGEGEVEN = re.compile(r"""[\s:'"+](?:refs/)?(?:heads/)?vrijgegeven(?=$|[\s'"`)<>])""", re.IGNORECASE)
 # De Action is het eerste woord dat geen vlag of waarde van een vlag is: een andere Action mag "vrijgeven" als reden hebben.
 GH_VRIJGEVEN = re.compile(rf"""\bgh\s+workflow\s+run(?:\s+-{WAARDE}(?:\s+(?!-){WAARDE})?)*\s+['"]?(?:[\w./-]*/)?"""
-                          rf"""{ACTION_VRIJGEVEN}(?=$|[\s'"`)])"""
+                          rf"""{ACTION_VRIJGEVEN}(?=$|[\s'"`);|&<>])"""
                           r"""|\bgh\s+repo\s+sync\b[^|;&\n]*\s(?:-b|--branch)[=\s]*['"]?vrijgegeven(?![\w./-])""", re.IGNORECASE)
 API_VRIJGEVEN = re.compile(rf"/workflows/{ACTION_VRIJGEVEN}/dispatches\b"
-                           r"|/merge-upstream\b.*\bbranch=['\"]?vrijgegeven(?![\w./-])"
-                           r"|/git/refs\b.*\bref=['\"]?refs/heads/vrijgegeven(?![\w./-])"
                            r"|\bcreateRef\b.*refs/heads/vrijgegeven(?![\w./-])", re.IGNORECASE | re.DOTALL)
+API_REFS = re.compile(r"/git/refs\b", re.IGNORECASE)
+# (pad, veld met de tak): zet of maakt de tak via de API. Het veld mag voor of achter het pad staan.
+API_NAAR_VRIJGEGEVEN = (
+    (re.compile(r"/merge-upstream\b", re.IGNORECASE),
+     re.compile(r"\bbranch=['\"]?vrijgegeven(?![\w./-])", re.IGNORECASE)),
+    (API_REFS,
+     re.compile(r"\bref=['\"]?refs/heads/vrijgegeven(?![\w./-])", re.IGNORECASE)),
+)
 
 # Een regel met alleen een ontvanger van tekst, een heredoc met de begrenzer tussen aanhalingstekens en hoogstens
 # een omleiding naar een bestand (cat > bestand <<'EOF'). Dan voert de shell niets uit in de tekst: geen $(...),
@@ -127,6 +133,12 @@ GH_COMMENT = re.compile(
 GH_API = re.compile(r"""\bgh\s+api\b((?:'[^']*'|"(?:\\.|[^"\\])*"|[^'"\n;|&]|['"])*)""", re.IGNORECASE | re.DOTALL)
 API_METHODE = re.compile(r"(?:-X|--method)[\s=]*['\"]?(\w+)", re.IGNORECASE)
 API_VELD = re.compile(r"\s['\"]?(?:-f|--field|--raw-field|--input)", re.IGNORECASE)
+# Een veld met zijn waarde. Een pad in die waarde, zoals in de tekst van een issue, is niet het pad van de aanroep. Een
+# aanhalingsteken met een \ ervoor (in bash -c "...") blijft staan: daar is niet zeker waar de waarde eindigt.
+API_VELDWAARDE = re.compile(r"""\s(?:-f|--field|--raw-field)[\s=]*(?:'[^']*'|"(?:\\.|[^"\\])*"|[^\s'"\\])*""", re.IGNORECASE | re.DOTALL)
+# Een tak maken met de velden in een bestand: de hook ziet niet welke tak. De eigenaar aanvaardt dat dit ook een gewone
+# tak treft (issue 50).
+API_INPUT = re.compile(r"\s['\"]?--input\b", re.IGNORECASE)
 API_COMMENT = re.compile(r"\s['\"]?[^\s'\"=]+/(?:comments|reviews|replies)\b", re.IGNORECASE)
 API_TEKST = re.compile(r"\s(?:(?:-f|--field|--raw-field)[\s=]*['\"]?body=|--input\b)", re.IGNORECASE)
 API_MUTATIE = re.compile(r"\bmutation\b", re.IGNORECASE)
@@ -325,6 +337,15 @@ def _noemt(waarde: object, veldnaam: re.Pattern[str], gezocht: re.Pattern[str], 
             and gezocht.fullmatch(str(waarde)) is not None)
 
 
+def _zet_vrijgegeven(args: str, zonder_velden: str) -> bool:
+    """Zet of maakt deze aanroep van gh api de tak vrijgegeven, met het veld voor of achter het pad?"""
+    for pad, veld in API_NAAR_VRIJGEGEVEN:
+        eerste = pad.search(args)
+        if eerste and (veld.search(args, eerste.end()) or (pad.search(zonder_velden) and veld.search(args))):
+            return True
+    return False
+
+
 def _api(opdracht: str) -> tuple[str, bool, bool]:
     """Wat de aanroepen van gh api doen: (reden om te weigeren, een comment, een wijziging)."""
     reden, comment, wijzigt = "", False, False
@@ -343,7 +364,11 @@ def _api(opdracht: str) -> tuple[str, bool, bool]:
             reden = "een tak mergen"
         if API_OP_TAK.search(args) and API_PRODUCTION.search(args):
             reden = "production bijwerken, of er een workflow op starten"
-        if API_VRIJGEVEN.search(args) and "GET" not in methodes:
+        zonder_velden = API_VELDWAARDE.sub(" ", args)
+        if API_REFS.search(zonder_velden) and API_INPUT.search(zonder_velden) and "GET" not in methodes:
+            reden = ("een tak maken uit een bestand, want de hook ziet niet welke tak erin staat. Zonder bestand mag een "
+                     "gewone tak wel: -f ref=refs/heads/<tak> -f sha=<commit>")
+        if (API_VRIJGEVEN.search(args) or _zet_vrijgegeven(args, zonder_velden)) and "GET" not in methodes:
             reden = SLOT_RIJPTIJD
         comment |= bool(API_COMMENT.search(args) and API_TEKST.search(args) and "GET" not in methodes)
         comment |= mutatie and API_MUTATIE_COMMENT.search(args) is not None
