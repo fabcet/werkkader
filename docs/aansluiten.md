@@ -54,9 +54,12 @@ cat > "$HOME/.config/werkkader/sleutel" <<'EINDE'
 https://x-access-token:VUL HIER DE SLEUTEL IN@github.com
 EINDE
 log=${WERKKADER_LOG:-/tmp/werkkader-setup.log}
-[ -d "$HOME/werkkader" ] || GIT_TERMINAL_PROMPT=0 git clone -q -c credential.helper= \
+# Begint met de vrijgegeven versie, als die er al is.
+[ -d "$HOME/werkkader" ] || { GIT_TERMINAL_PROMPT=0 git clone -q -c credential.helper= \
   -c credential.helper="store --file=$HOME/.config/werkkader/sleutel" \
-  https://github.com/fabcet/werkkader.git "$HOME/werkkader" 2> "$log"
+  https://github.com/fabcet/werkkader.git "$HOME/werkkader" 2> "$log" \
+  && git -C "$HOME/werkkader" rev-parse -q --verify origin/vrijgegeven > /dev/null \
+  && git -C "$HOME/werkkader" reset -q --hard origin/vrijgegeven; }
 if [ -f "$HOME/werkkader/scripts/cloud-start.sh" ]; then
   bash "$HOME/werkkader/scripts/cloud-start.sh"
 else
@@ -107,6 +110,7 @@ Die sessie toont bewijs voor elk punt. Pas dan is het klaar.
 
 ## 7. Daarna
 
+- **Nieuwe versies van het werkkader** komen vanzelf, 7 dagen nadat het huis ze kreeg. Dringend? Zie Rijptijd in [`README.md`](../README.md).
 - **Nieuw project:** vertel je idee met `/grill-with-docs`, dan `/to-spec` en `/to-tickets`. Daarna één ticket per sessie, en een aparte agent keurt.
 - **Lessen:** de agent bewaart ze vanaf dag één als issue met het label `les`. Na een maand vraag je één keer een oogst; daarna beslis je of dat vanzelf mag.
 - **Zelf naar staging:** standaard merge jij ook naar `main`. Wil je dat de agent zelf naar staging pusht, zet dan boven `exit 0` in het setup-script: `git config --global werkkader.pushNaarMain true`. Bij een website pas na deel 5.

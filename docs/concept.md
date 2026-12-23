@@ -2,7 +2,7 @@
 
 Eén manier van werken voor elk project. De principes staan bovenaan de [`README.md`](../README.md), de besluiten met hun reden in [`besluiten.md`](besluiten.md), de woorden in [`GLOSSARY.md`](../GLOSSARY.md). Een getal tussen haakjes is een besluit.
 
-**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, de skill `in-stukken` met haar scripts, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de drie signalen in de maandronde (71), de rijptijd van het werkkader zelf en de getekende uitgave.
+**Stand op 2026-12-22.** Gebouwd: de catalogus van plugins, de blokken in `AGENTS.md`, de woordcontrole met de git-hooks, de hook tegen wat niet terug te draaien is, de eigen werkplek die zichzelf bijwerkt, en de eerste oogst: afspraken, best practices en twee skills uit het huis, de skill `misloop`, de skill `in-stukken` met haar scripts, en de scripts en de skill voor de leerlus en de maandronde. Nog niet: een geplande oogst in een project, de drie signalen in de maandronde (71), en de getekende uitgave.
 
 ## Visie
 
@@ -174,6 +174,6 @@ Een besluit is een aanname tot een test het bevestigt (51). De rooktest liep op 
 Verder nog te bewijzen:
 
 - **De verhuis van een werkplek** van een eigen server naar een VPS of de cloud, binnen een uur, met een GitHub-token en een netwerk per werf.
-- **De kanarie en de rijptijd** (115, 116): er is nog geen tweede project.
+- **De kanarie en de rijptijd** (115, 116, 143): gebouwd en getest met een nagebootste GitHub; er is nog geen tweede project.
 - **Een groot ticket in stukken** (131): of het beter of goedkoper is dan één sessie, en hoe het loopt na een afkeuring.
 - **De leerlus zelf** (71). Drie signalen: minder correcties per sessie, een nieuw project klaar binnen één sessie, en lessen die een tweede project bevestigt. Daalt het aantal correcties niet na 3 maanden, dan herbekijken we het concept.

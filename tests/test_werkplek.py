@@ -34,6 +34,8 @@ def plek(tmp_path):
     p.git(tmp_path, "init", "-q", "-b", "main", "bron")
     p.git(tmp_path / "bron", "commit", "-q", "--allow-empty", "-m", "een")
     p.git(tmp_path, "clone", "-q", "bron", "repo")
+    # De tests in dit bestand gaan over de kanarie; een andere werkplek staat in test_rijptijd.py.
+    p.git(tmp_path, "config", "--global", "werkkader.kanarie", "true")
     return p
 
 
