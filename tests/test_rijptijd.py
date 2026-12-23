@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 import pytest
-from test_werkplek import BIJWERKEN, PLUGINS_BIJGEWERKT, START, WERKKADER, plek, script  # noqa: F401
+from test_werkplek import BIJWERKEN, PLUGINS_BIJGEWERKT, START, WERKKADER, blokken, plek, script  # noqa: F401
 
 NU = datetime.datetime.now(datetime.timezone.utc)
 VRIJGEVEN = WERKKADER / "scripts" / "vrijgeven.py"
@@ -223,10 +223,11 @@ def test_zonder_instelling_geen_kanarie_behalve_de_werkplek_van_het_werkkader(ri
 def test_de_timeout_volstaat_ook_zonder_kanarie(rijp):
     script(rijp.map / "bin" / "timeout", 'echo "$1" >> "$NEP_LOG.timeout"; shift; exec "$@"\n')
     rijp.vrijgeven()
+    blokken(rijp.plek.repo, "oud\n")
     rijp.bijwerken(kanarie=False)
     stappen = [int(r) for r in (rijp.map / "log.timeout").read_text().split()]
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    assert len(stappen) == 9 and hooks["SessionStart"][0]["hooks"][0]["timeout"] > sum(stappen)
+    assert len(stappen) == 10 and hooks["SessionStart"][0]["hooks"][0]["timeout"] > sum(stappen)
 
 
 def test_een_eerste_start_op_een_server_neemt_de_clone_als_catalogus(plek):  # noqa: F811

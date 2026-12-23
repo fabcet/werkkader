@@ -147,6 +147,13 @@ def test_zelf_met_een_tweede_opdracht_ernaast_is_de_agent_als_de_sessie_op_hem_w
     assert uit.stdout.startswith("AFRONDEN agent-a2 hoogste=160000 "), uit.stderr
 
 
+def test_zelf_met_een_tweede_opdracht_ernaast_telt_een_onderbroken_agent_niet_mee(sessie):
+    onderbroken = {"type": "user", "message": {"content": [tekst("[Request interrupted by user]")]}}
+    uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=[beurt("a", 3000, opdracht()), uitvoer(), onderbroken])
+
+    assert uit.stdout.startswith("AFRONDEN s1 hoogste=160000 "), uit.stderr
+
+
 def test_zelf_blijft_een_fout_als_er_naast_de_sessie_nog_een_agent_loopt(sessie):
     uit = sessie(NOG_NIET_IN_HET_VERSLAG, a1=KLAAR, a2=[beurt("a", 3000, opdracht(command="ls"))])
 
@@ -291,6 +298,20 @@ def test_de_hook_meldt_elke_grens_een_keer(hook):
     woorden = [hook(s1=[beurt("a", t)]).split(":")[0] for t in (150_000, 160_000, 180_000, 190_000)]
 
     assert woorden == ["AFRONDEN", "", "TE-VOL", ""]
+
+
+def test_de_hook_meet_na_een_samenvatting_de_context_van_nu(hook):
+    vol, leeg, weer_vol = beurt("a", 160_000), beurt("b", 30_000), beurt("c", 155_000)
+
+    assert hook(s1=[vol, leeg]) == ""
+    assert "155000 tokens" in hook(s1=[vol, leeg, weer_vol])
+
+
+def test_de_hook_meldt_een_grens_opnieuw_als_de_context_eronder_zakte(hook):
+    vol, leeg, weer_vol = beurt("a", 185_000), beurt("b", 30_000), beurt("c", 155_000)
+    woorden = [hook(s1=r).split(":")[0] for r in ([vol], [vol, leeg], [vol, leeg, weer_vol], [vol, leeg, weer_vol, beurt("d", 181_000)])]
+
+    assert woorden == ["TE-VOL", "", "AFRONDEN", "TE-VOL"]
 
 
 def test_de_hook_meet_een_agent_op_zijn_eigen_verslag(hook):

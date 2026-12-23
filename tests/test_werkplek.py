@@ -298,8 +298,8 @@ def blokken(repo, inhoud):
 
 
 def melding_blokken(plek, sync):
-    return (f"werkkader: de blokken in AGENTS.md wijken af van het werkkader. "
-            f"Bijwerken: {sync} {plek.repo}\n")
+    return ("werkkader: de blokken in AGENTS.md wijken af van het werkkader op deze werkplek. Kijk eerst na of ze niet "
+            f"nieuwer zijn. Zo niet, bijwerken: \"{sync}\" \"{plek.repo}\"\n")
 
 
 def test_bijwerken_meldt_een_verouderd_blok_en_zwijgt_als_het_klopt(plek):

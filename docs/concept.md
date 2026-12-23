@@ -84,7 +84,7 @@ Een agent heeft een geheugen dat vol raakt. Hoe voller, hoe makkelijker hij iets
 - **Raakt een agent vol**, dan schrijft hij in het logboek wat af is en wat rest, en gaat een verse agent verder (132).
 - **Verandert er na de laatste keuring nog iets aan het werk**, of raakt een ander voorstel dezelfde bestanden, dan wordt het geheel opnieuw gekeurd. Anders draaien alleen de tests opnieuw (133).
 
-Stand op 2026-12-22: de skill `in-stukken` beschrijft de stappen, en `scripts/context.py` meet het geheugen. De werkwijze is één keer getest, op een klein ticket. Bij het eerste echte grote ticket meten we opnieuw.
+Stand op 2026-12-22: de skill `in-stukken` beschrijft de stappen, `scripts/context.py` meet het geheugen, en een hook meldt een agent zelf dat hij vol raakt (145). De werkwijze is één keer getest, op een klein ticket. Bij het eerste echte grote ticket meten we opnieuw.
 
 ## Verifiëren en groeiend vertrouwen
 
