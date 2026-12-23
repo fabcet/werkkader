@@ -352,3 +352,26 @@ def test_de_plugin_start_de_hook_na_elke_beurt():
 
     assert groep["hooks"][0]["command"] == '"${CLAUDE_PLUGIN_ROOT}"/hooks/contextgrens.sh'
     assert groep["hooks"][0]["timeout"] <= 10
+
+
+def test_een_gesprek_werkt_bij_de_grens_zijn_geheugensteun_bij_en_werkt_door(hook, tmp_path):
+    tekst_ = hook(s1=[beurt("a", 151_000)], env={"XDG_STATE_HOME": str(tmp_path)})
+
+    assert str(tmp_path / "werkkader" / "geheugensteun" / "s1.md") in tekst_
+    assert "vat zichzelf" in tekst_ and "werk daarna gewoon door" in tekst_
+
+
+def test_een_gesprek_dat_niet_samengevat_raakt_start_zelf_een_opvolger(hook, tmp_path):
+    tekst_ = hook(s1=[beurt("a", 181_000)], env={"XDG_STATE_HOME": str(tmp_path)})
+
+    assert str(tmp_path / "werkkader" / "geheugensteun" / "s1.md") in tekst_
+    for woord in ("create_session", "link", "PENDING", "vol"):
+        assert woord in tekst_
+
+
+@pytest.mark.parametrize("tokens", [151_000, 181_000])
+def test_een_agent_draagt_over_en_start_geen_gesprek(hook, tokens):
+    tekst_ = hook(agent="a1", s1=[beurt("a", 20_000)], a1=[beurt("b", tokens)])
+
+    assert "draag over" in tekst_
+    assert "create_session" not in tekst_ and "geheugensteun" not in tekst_

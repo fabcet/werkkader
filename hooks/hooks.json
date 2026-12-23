@@ -1,5 +1,5 @@
 {
-  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, werkt de worktree en de plugins bij aan het begin van een sessie, en vergelijkt na /clear alleen de blokken (de laatste twee alleen met WERKKADER_BIJWERKEN=1)",
+  "description": "Weigert wat niet terug te draaien is, meldt de grens op de context, houdt de geheugensteun in de context, werkt de worktree en de plugins bij aan het begin van een sessie, en vergelijkt na /clear alleen de blokken (de laatste twee alleen met WERKKADER_BIJWERKEN=1)",
   "hooks": {
     "PreToolUse": [
       {
@@ -27,6 +27,18 @@
         "matcher": "clear",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/bijwerken.sh blokken", "timeout": 40 }
+        ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/geheugensteun.sh", "timeout": 10 }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/geheugensteun.sh", "timeout": 10 }
         ]
       }
     ]

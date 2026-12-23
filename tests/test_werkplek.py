@@ -293,7 +293,9 @@ def test_bijwerken_stasht_nooit_in_de_clone(plek):
     assert plek.git(kloon, "stash", "list") == ""
 
 
-def blokken(repo, inhoud):
+def blokken(repo, inhoud, venster='{"autoCompactWindow": 195000}'):
+    (repo / ".claude").mkdir(exist_ok=True)
+    (repo / ".claude" / "settings.json").write_text(venster, encoding="utf-8")
     (repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
     (repo / "AGENTS.md").write_text(f"<!-- werkkader:begin alle -->\n{inhoud}<!-- werkkader:end alle -->\n", encoding="utf-8")
 
@@ -310,6 +312,16 @@ def test_bijwerken_meldt_een_verouderd_blok_en_zwijgt_als_het_klopt(plek):
     blokken(plek.repo, (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8"))
     uit = bijwerken(plek, UV=UV)
     assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def test_bijwerken_vraagt_de_agent_om_een_ontbrekend_venster_zelf_te_zetten(plek):
+    blokken(plek.repo, (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8"), venster="{}")
+
+    uit = bijwerken(plek, UV=UV)
+
+    [regel] = uit.stdout.splitlines()
+    assert ".claude/settings.json" in regel and "zonder te vragen" in regel
+    assert regel.endswith(f'"{WERKKADER / "scripts" / "sync.py"}" "{plek.repo}"')
 
 
 def test_bijwerken_vergelijkt_de_blokken_met_de_bijgewerkte_clone(plek):
