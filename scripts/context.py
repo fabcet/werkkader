@@ -72,6 +72,14 @@ HOOGSTENS_BASH = 25_000
 # Een beeld telt in tokens niet zoals zijn tekens. Claude Code verkleint een groot beeld: gemeten via `Read` kost het dan
 # ongeveer 4.860 tokens, met de regel over de afmetingen erbij.
 BEELD = 5_000
+# Claude Code schrijft een beurt pas in het verslag als ze helemaal af is, maar start de opdrachten al terwijl ze nog loopt.
+# Gemeten: acht leesopdrachten in één beurt, de eerste 6 seconden voor de beurt op schijf stond. Tot dan schat de rem.
+# Wat zo'n beurt zelf nog schrijft: in 2.113 echte beurten met een opdracht 7.218 tokens bij 99 procent, hoogstens 15.981.
+# Samen met de 5.000 boven RUIMTE_TOT dekt dit 99,9 procent (14.399).
+LOPENDE_BEURT = 10_000
+# Het begin van een gesprek dat niet in het verslag staat: in 215 echte verslagen was de eerste invoer hoogstens 3.533 tokens
+# meer dan de bytes die ervoor in het verslag stonden.
+BEGIN_GESPREK = 20_000
 AFRONDEN = 150_000
 MAXIMUM = 180_000
 VELDEN = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
@@ -273,6 +281,7 @@ def wacht_op_beurt(pad: pathlib.Path, invoer: dict) -> None:
     """Het programma schrijft het verslag met vertraging: wacht tot de beurt van deze opdrachten erin staat.
 
     Zonder dat meet de hook de vorige beurt, en die kan 20.000 tokens lager liggen. Komt ze niet, dan telt wat er staat.
+    `begrenzen` mag hier niet op rekenen: een beurt met veel opdrachten loopt langer dan de hook kan wachten (`gemeten`).
     """
     if not (opdrachten := invoer.get("tool_calls") or ([invoer] if invoer.get("tool_use_id") else [])):
         return
@@ -369,8 +378,51 @@ def raad(naam: str, antwoord, tekst: str, ruimte: int, al: int) -> str:
     return DELEN.format(hoe=IN_BYTES.format(n=stuk, vanaf=f"tail -n +{eerste} <bestand> | "))
 
 
+def maat_van(inhoud) -> int:
+    """Hoogstens zoveel tokens kost deze inhoud van een regel in het verslag: één per byte, een beeld vast."""
+    if isinstance(inhoud, dict):
+        return BEELD if inhoud.get("type") == "image" else sum(maat_van(k) + maat_van(w) for k, w in inhoud.items())
+    if isinstance(inhoud, list):
+        return sum(map(maat_van, inhoud))
+    return bytes_van(str(inhoud))
+
+
+def gemeten(regels: list[dict], opdracht: str, geteld: list[str]) -> tuple[int, list[str]]:
+    """De context volgens het verslag, zonder de uitvoer in `geteld`, en de opdrachten uit `geteld` die er nog bij moeten.
+
+    De laatste beurt met een meting bevat alles van voor haar. Wat er in het verslag op volgt (uitvoer van een mislukte
+    opdracht, een nieuw bericht, een bijlage) telt erbij. Staat `opdracht` er nog niet in, dan loopt haar beurt nog: dan telt
+    ook een schatting mee van wat die beurt zelf schrijft."""
+    agent = [(nr, d["message"]) for nr, d in enumerate(regels) if d.get("type") == "assistant" and isinstance(d.get("message"), dict)]
+    laatste = next((b.get("id") for nr, b in reversed(agent) if beurten([regels[nr]])), None)
+    begin = next((nr for nr, b in agent if laatste and b.get("id") == laatste), -1)
+    per_bericht = [(b.get("id"), o.get("id")) for nr, b in agent for o in _blokken(regels[nr], "tool_use")]
+    nu = beurten(regels)[-1] if laatste else BEGIN_GESPREK
+    for d in regels[begin + 1:]:
+        if d.get("type") == "attachment":
+            bijlage = d.get("attachment")
+            # Een kopie van de systeemtekst en de tools, tot 177.026 bytes: die zitten al in de gemeten beurt.
+            if not (laatste and isinstance(bijlage, dict) and bijlage.get("type") == "prompt_snapshot"):
+                nu += maat_van(bijlage)
+        elif d.get("type") == "user" and isinstance(d.get("message"), dict):
+            inhoud = d["message"].get("content")
+            nu += maat_van([b for b in inhoud if not (isinstance(b, dict) and b.get("tool_use_id") in geteld)]
+                           if isinstance(inhoud, list) else inhoud)
+    if (laatste, opdracht) in per_bericht:
+        return nu, [o for o in geteld if (laatste, o) in per_bericht]
+    # Een opdracht die nooit in het verslag kwam, telt niet voor altijd mee: alles voor een opdracht uit een oudere beurt is ook oud.
+    oud = {o for bericht, o in per_bericht if bericht != laatste}
+    vanaf = max((nr for nr, o in enumerate(geteld, 1) if o in oud), default=0)
+    return nu + LOPENDE_BEURT, geteld[vanaf:]
+
+
 def begrenzen(args) -> int:
-    """Faalt open, zoals melden. Opdrachten naast elkaar starten elk hun eigen hook: een slot telt ze samen."""
+    """Faalt open, zoals melden. Opdrachten naast elkaar starten elk hun eigen hook: een slot telt ze samen.
+
+    De teller is een lijst met één regel per opdracht: haar id, de tokens, en of de uitvoer getoond werd. Alles telt mee tot
+    het verslag een latere beurt toont. Zo hangt de som niet af van wanneer de beurt zelf in het verslag komt. Het verslag
+    wordt voor de lijst gelezen: is het intussen verouderd, dan telt de rem hoogstens te veel.
+    """
     try:
         invoer = json.load(sys.stdin)
         naam = invoer["tool_name"]
@@ -379,24 +431,24 @@ def begrenzen(args) -> int:
             return 0
         pad = verslag_van(invoer)
         wacht_op_beurt(pad, invoer)
-        regels = lees(pad)
-        nu = beurten(regels)[-1]
-        beurt = next(d["message"].get("id") for d in reversed(regels)
-                     if d.get("type") == "assistant" and isinstance(d.get("message"), dict) and d["message"].get("usage"))
-        teller = pathlib.Path(tempfile.gettempdir()) / f"werkkader-beurt-{os.getuid()}-{pad.stem}"
+        regels, opdracht = lees(pad), invoer["tool_use_id"]
+        teller = pathlib.Path(tempfile.gettempdir()) / f"werkkader-teller-{os.getuid()}-{pad.stem}"
         with open(teller, "a+", encoding="utf-8") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             f.seek(0)
-            vorige, _, al = f.read().partition(" ")
-            al = int(al) if vorige == beurt else 0
-            ruimte = args.ruimte_tot - nu - al
-            achter = zet and tokens > ruimte and tokens > (HEEL_KORT if al else KORT)
-            f.truncate(0)
-            f.write(f"{beurt} {al + (0 if achter else tokens)}")
-        if not achter:
+            lijst = {id_: (int(n), getoond == "1") for id_, n, getoond in map(str.split, f)}
+            lijst.pop(opdracht, None)
+            nu, open_ids = gemeten(regels, opdracht, list(lijst))
+            open_ = [lijst[i] for i in open_ids]
+            al = sum(n for n, getoond in open_ if getoond)
+            ruimte = args.ruimte_tot - nu - sum(n for n, _ in open_)
+            vervanging = ""
+            if zet and tokens > ruimte and tokens > (HEEL_KORT if al else KORT):
+                vervanging = ACHTERGEHOUDEN.format(tekens=len(tekst)) + (
+                    LEES_LATER if naam == "Read" else BEWAARD.format(pad=bewaar(tekst))) + raad(naam, invoer["tool_response"], tekst, ruimte, al)
+            f.write(f"{opdracht} {bytes_van(vervanging) if vervanging else tokens} {0 if vervanging else 1}\n")
+        if not vervanging:
             return 0
-        vervanging = ACHTERGEHOUDEN.format(tekens=len(tekst)) + (
-            LEES_LATER if naam == "Read" else BEWAARD.format(pad=bewaar(tekst))) + raad(naam, invoer["tool_response"], tekst, ruimte, al)
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": zet(vervanging)}}))
     except Exception as fout:
         print(f"context: niet begrensd: {fout!r}", file=sys.stderr)

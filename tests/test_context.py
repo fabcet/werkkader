@@ -485,6 +485,7 @@ def rem(tmp_path):
         antwoord = json.loads(uit.stdout)["hookSpecificOutput"]
         assert antwoord["hookEventName"] == "PostToolUse"
         return antwoord["updatedToolOutput"]
+    start.map = map_
     return start
 
 
@@ -513,6 +514,85 @@ def test_opdrachten_die_tegelijk_eindigen_tellen_samen(rem):
         d.join()
 
     assert sum(u is None for u in uit.values()) == 2
+
+
+def acht_naast_elkaar(rem, voor, beurt_, tussen=0.6, na=5.0, tekst_=GROOT):
+    """Zoals echt gemeten met acht leesopdrachten in één beurt: elke 0,8 seconden eindigt er een, terwijl Claude Code de
+    beurt zelf pas op het einde in het verslag schrijft. Geeft per opdracht of ze doorkwam."""
+    ids, uit = [f"t{i}" for i in range(1, 9)], {}
+    rem("t0", gelezen("woord " * 5_000), s1=voor)
+
+    def een(i, id_):
+        time.sleep(i * tussen)
+        uit[id_] = rem(id_, gelezen(tekst_)) is None
+    draden = [threading.Thread(target=een, args=x) for x in enumerate(ids)]
+    for d in draden:
+        d.start()
+    time.sleep(na)
+    with open(rem.map / "s1.jsonl", "a", encoding="utf-8") as f:
+        f.write("".join(json.dumps({**beurt_, "message": {**beurt_["message"], "content": [opdracht(i, "Read")]}}) + "\n" for i in ids))
+    for d in draden:
+        d.join()
+    return [uit[i] for i in ids]
+
+
+def test_acht_opdrachten_tellen_samen_als_de_beurt_pas_later_in_het_verslag_staat(rem):
+    """De teller begon opnieuw zodra de beurt verscheen: van acht bestanden telden er maar vier (12.233 van 24.540)."""
+    voor = [beurt("a", 100_000, opdracht("t0", "Read")), uitvoer("t0", "woord " * 5_000)]
+
+    door = acht_naast_elkaar(rem, voor, beurt("b", 130_000))
+
+    assert 1 <= sum(door) <= 2  # vanaf 130.000 passen er twee van 21.000
+
+
+def test_acht_opdrachten_in_de_allereerste_beurt_tellen_samen(rem):
+    """Dan staat er nog geen enkele beurt in het verslag. De hook gaf IndexError en liet alles door."""
+    # Wat Claude Code zelf meegeeft, staat als bijlage in het verslag: gemeten hoogstens 3.533 tokens minder dan de eerste invoer.
+    bijlage = {"type": "attachment", "attachment": {"type": "skill_listing", "content": "woord " * 9_500}}
+    door = acht_naast_elkaar(rem, [bericht("lees acht bestanden"), bijlage], beurt("a", 60_000), tekst_=GROOT * 2)
+
+    assert 1 <= sum(door) <= 2  # vanaf 60.000 passen er twee van 42.000
+
+
+@pytest.mark.parametrize("regels", [[], [bericht("woord " * 20_000)]], ids=["leeg", "met een groot bericht"])
+def test_zonder_beurt_in_het_verslag_schat_de_rem_het_begin(rem, regels):
+    door = [rem(i, gelezen(GROOT * 2), s1=regels) is None for i in ("t1", "t2", "t3", "t4")]
+
+    assert door == ([True, True, True, False] if not regels else [False] * 4)
+
+
+@pytest.mark.parametrize("erna", [[bericht("woord " * 6_000)], [uitvoer("t1", "woord " * 6_000, is_error=True)],
+                                  [{"type": "attachment", "attachment": {"type": "bestand", "content": "woord " * 6_000}}]],
+                         ids=["bericht", "mislukte opdracht", "bijlage"])
+def test_wat_na_de_laatste_beurt_in_het_verslag_kwam_telt_mee(rem, erna):
+    """Loopt het verslag achter, dan zit een nieuw bericht of een mislukte opdracht nog in geen enkele beurt."""
+    a = beurt("a", 110_000, opdracht("t1", "Read"))
+
+    assert rem("t2", gelezen(GROOT * 2), s1=[a]) is None
+    assert rem("t3", gelezen(GROOT * 2), s1=[beurt("b", 110_000, opdracht("t2", "Read")), *erna]) is not None
+
+
+def test_de_kopie_van_de_systeemtekst_na_een_beurt_telt_niet_nog_eens(rem):
+    """Claude Code schrijft die na de eerste beurt als bijlage in het verslag. Echt gemeten: 45.181 tot 177.026 bytes."""
+    kopie = {"type": "attachment", "attachment": {"type": "prompt_snapshot", "tools": "woord " * 25_000}}
+
+    assert rem("t2", gelezen(GROOT), s1=[beurt("a", 60_000, opdracht("t1", "Read")), kopie]) is None
+
+
+def test_een_opdracht_die_nooit_in_het_verslag_kwam_telt_niet_voor_altijd_mee(rem):
+    """Een afgebroken beurt komt niet in het verslag, maar haar opdrachten liepen al."""
+    a = beurt("a", 60_000, opdracht("t1", "Read"))
+    rem("weg", gelezen(GROOT * 4), s1=[a])
+    b = beurt("b", 61_000, opdracht("t2", "Read"))
+    rem("t2", gelezen("ok"), s1=[a, b])
+
+    assert rem("t3", gelezen(GROOT * 3), s1=[a, b, uitvoer("t2"), beurt("c", 62_000, opdracht("t9", "Read"))]) is None
+
+
+def test_een_beeld_in_het_verslag_telt_als_beeld_en_niet_als_zijn_tekens(rem):
+    beeld = [{"type": "image", "source": {"type": "base64", "data": "A" * 400_000}}]
+
+    assert rem("t2", gelezen(GROOT), s1=[beurt("a", 100_000, opdracht("t1", "Read")), uitvoer("t1", beeld)]) is None
 
 
 def test_een_nieuwe_beurt_begint_opnieuw_te_tellen(rem):
