@@ -51,8 +51,14 @@ _Avoid_: muur (een afgewerkt deel van het product; één muur kan uit meerdere s
 **Hoofdsessie**: De sessie die de stukken van een groot ticket laat bouwen en keuren, en zelf niet bouwt (besluit 131).
 _Avoid_: de sessie waarin de eigenaar praat en de verdeling goedkeurt
 
-**Logboek**: Het verslag van één groot ticket, met per stuk de commits, het oordeel en de keuzes, waaruit een verse sessie verder kan (besluiten 131 en 132).
+**Logboek**: Het verslag van één groot ticket, met per stuk de commits, het oordeel en de keuzes, waaruit een verse sessie verder kan (besluiten 131 en 146).
 _Avoid_: handoff (de stand van het hele project, kort)
+
+**Geheugensteun**: Een kort bestand buiten git dat bij één gesprek met de eigenaar hoort: zijn beslissingen in eigen woorden, wat af is, wat rest, en welke vraag op hem wacht. De agent houdt het bij en krijgt het terug nadat het gesprek zichzelf samenvatte (besluit 146).
+_Avoid_: logboek (dat hoort bij een groot ticket), handoff, samenvatting (die maakt Claude Code zelf)
+
+**Rem**: Wat grote uitvoer achterhoudt voor ze een gesprek of agent in één beurt voorbij de bovengrens van 180.000 tokens duwt. De agent leest die uitvoer later, in delen (besluit 146).
+_Avoid_: contextgrens (de rem bewaakt ze), slot (dat weigert een opdracht; de rem laat ze uitvoeren)
 
 ## De metafoor van de metser
 

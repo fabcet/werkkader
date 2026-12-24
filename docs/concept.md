@@ -81,7 +81,8 @@ Een agent heeft een geheugen dat vol raakt. Hoe voller, hoe makkelijker hij iets
 
 - **Wat de eigenaar doet:** ja zeggen tegen de verdeling, en op het einde mergen. Daartussen komt er alleen een vraag als de opdracht zelf verandert, bij iets wat niet terug te draaien is, of na drie afkeuringen van een stuk.
 - **Een klein ticket** blijft bij één bouwer en één keurder. Elke extra agent leest eerst alle regels opnieuw, en dat loont niet voor klein werk.
-- **Raakt een agent vol**, dan schrijft hij in het logboek wat af is en wat rest, en gaat een verse agent verder (132).
+- **Raakt een agent vol**, dan schrijft hij in het logboek wat af is en wat rest, en gaat een verse agent verder (146).
+- **Raakt een gesprek met de eigenaar vol**, dan vat het zichzelf samen en werkt het verder. De geheugensteun bewaart wat letterlijk moet blijven kloppen (146).
 - **Verandert er na de laatste keuring nog iets aan het werk**, of raakt een ander voorstel dezelfde bestanden, dan wordt het geheel opnieuw gekeurd. Anders draaien alleen de tests opnieuw (133).
 
 Stand op 2026-12-22: de skill `in-stukken` beschrijft de stappen, `scripts/context.py` meet het geheugen, en een hook meldt een agent zelf dat hij vol raakt (145). De werkwijze is één keer getest, op een klein ticket. Bij het eerste echte grote ticket meten we opnieuw.

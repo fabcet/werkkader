@@ -293,7 +293,9 @@ def test_bijwerken_stasht_nooit_in_de_clone(plek):
     assert plek.git(kloon, "stash", "list") == ""
 
 
-def blokken(repo, inhoud):
+def blokken(repo, inhoud, venster='{"autoCompactWindow": 185000}'):
+    (repo / ".claude").mkdir(exist_ok=True)
+    (repo / ".claude" / "settings.json").write_text(venster, encoding="utf-8")
     (repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
     (repo / "AGENTS.md").write_text(f"<!-- werkkader:begin alle -->\n{inhoud}<!-- werkkader:end alle -->\n", encoding="utf-8")
 
@@ -310,6 +312,16 @@ def test_bijwerken_meldt_een_verouderd_blok_en_zwijgt_als_het_klopt(plek):
     blokken(plek.repo, (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8"))
     uit = bijwerken(plek, UV=UV)
     assert (uit.returncode, uit.stdout, uit.stderr) == (0, "", "")
+
+
+def test_bijwerken_vraagt_de_agent_om_een_ontbrekend_venster_zelf_te_zetten(plek):
+    blokken(plek.repo, (WERKKADER / "afspraken" / "alle.md").read_text(encoding="utf-8"), venster="{}")
+
+    uit = bijwerken(plek, UV=UV)
+
+    [regel] = uit.stdout.splitlines()
+    assert ".claude/settings.json" in regel and "zonder te vragen" in regel
+    assert regel.endswith(f'"{WERKKADER / "scripts" / "sync.py"}" "{plek.repo}"')
 
 
 def test_bijwerken_vergelijkt_de_blokken_met_de_bijgewerkte_clone(plek):
@@ -347,9 +359,12 @@ def test_bijwerken_zwijgt_over_de_blokken_zonder_uv(plek):
 
 
 def hooks_bij(bron):
-    """De hooks die Claude Code bij deze start van een sessie draait, volgens hooks.json."""
+    """De hooks die Claude Code bij deze start van een sessie draait, volgens hooks.json, op de geheugensteun na.
+
+    Die loopt bij elke start en werkt niets bij: tests/test_geheugensteun.py."""
     hooks = json.loads((WERKKADER / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    return [h for groep in hooks["SessionStart"] if re.fullmatch(groep["matcher"], bron) for h in groep["hooks"]]
+    return [h for groep in hooks["SessionStart"] if re.fullmatch(groep.get("matcher", ".*"), bron) for h in groep["hooks"]
+            if h["command"] != '"${CLAUDE_PLUGIN_ROOT}"/hooks/geheugensteun.sh']
 
 
 def na_clear(plek, **env):

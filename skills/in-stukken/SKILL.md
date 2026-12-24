@@ -3,7 +3,7 @@ name: in-stukken
 description: Werkt een groot ticket af in stukken na elkaar, elk met een verse bouwer en een andere keurder. Gebruik als een ticket minstens twee delen heeft die apart te keuren zijn en niet ruim in één sessie past, of als een sessie of agent bij de grens van 150.000 tokens moet overdragen.
 ---
 
-Elke bouwer begint fris, en een fout komt boven voor het volgende stuk erop verder bouwt. De reden staat in de besluiten 131 tot 133 van het werkkader.
+Elke bouwer begint fris, en een fout komt boven voor het volgende stuk erop verder bouwt. De reden staat in de besluiten 131, 133 en 146 van het werkkader.
 
 **Welke rol heb je?**
 
@@ -68,7 +68,7 @@ Start elke agent in de achtergrond (`run_in_background: true`): in de voorgrond 
 
 ## De grens
 
-Een agent rondt af bij 150.000 tokens context en komt nooit boven 180.000. De meting beslist, niet je gevoel. Ze loopt een beurt achter, daarom ligt er marge tussen de twee. De hook `contextgrens` meldt een grens aan wie ze haalt, met hetzelfde woord `AFRONDEN` of `TE-VOL`. Blijft de melding uit, dan bewijst dat niets: blijf meten.
+Een bouwer, keurder of hoofdsessie rondt af bij 150.000 tokens context, en niemand komt boven 180.000. De meting beslist, niet je gevoel. Ze loopt een beurt achter, daarom ligt er marge tussen de twee. De hook `contextgrens` meldt een grens aan wie ze haalt, met hetzelfde woord `AFRONDEN` of `TE-VOL`. Blijft de melding uit, dan bewijst dat niets: blijf meten. Dicht bij de grens houdt dezelfde hook grote uitvoer achter en zegt hij hoe je ze later leest: volg dat, en draai een opdracht met gevolgen niet opnieuw.
 
 Wie de grens haalt:
 
@@ -78,7 +78,12 @@ Wie de grens haalt:
 
 Een verse agent in dezelfde rol doet de rest, vanaf het logboek en `git log`. Een verse keurder keurt het hele stuk opnieuw. Overdragen vraagt geen nieuwe goedkeuring, tenzij de opdracht zelf verandert. Een hoofdsessie start haar opvolger zelf, zoals in deel 1 stap 6.
 
-**Praat je met de eigenaar?** Dan krijgt die een overdracht om te kopiëren in een nieuw gesprek: wat af is, wat rest, het pad van het logboek, en wat er op een antwoord wacht. Werk er na de overdracht niet meer aan.
+**Praat je met de eigenaar?** Dan draag je niet over: het gesprek vat zichzelf samen en je werkt verder. De eigenaar kopieert niets.
+
+1. Houd tijdens het werk de geheugensteun bij: de beslissingen van de eigenaar in eigen woorden, wat af is, wat rest, en welke vraag op de eigenaar wacht. Een hook geeft het pad aan het begin van het gesprek, en herinnert je er met `BIJWERKEN` aan vanaf 110.000 tokens. Bij een groot ticket hoort het pad van het logboek erin.
+2. Bij `AFRONDEN` werk je ze bij voor al de rest, en werk je door.
+3. Na het samenvatten krijg je ze terug. Zeg in één regel dat het gesprek samengevat is, zonder vraag, en ga verder.
+4. Bij `TE-VOL` is het samenvatten mislukt. Start zelf een nieuw gesprek met `create_session`, met de geheugensteun in de opdracht, en geef de link. Blijft het op `PENDING`, dan zit de werkplek vol: zeg dat het begint zodra de eigenaar een gesprek afsluit dat klaar is. Werk er daarna niet meer aan.
 
 ## Na de laatste keuring
 
