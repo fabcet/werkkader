@@ -7,7 +7,8 @@
                                            en in een gesprek al vanaf 110.000 BIJWERKEN: de geheugensteun
     context.py begrenzen                   voor dezelfde hook na elke opdracht: houdt grote uitvoer achter die de beurt over
                                            175.000 zou duwen, en zegt de agent hoe hij ze later leest. Een PDF of
-                                           notebook via Read komt voorlopig altijd door (besluit 146), een beeld ook
+                                           notebook via Read en een beeld komen voorlopig altijd door
+                                           (besluit 146)
 
 <wie> is `zelf` (de sessie of agent die dit script start), het id van een sessie of agent, of het pad van een verslag.
 Schrijf `meten zelf` letterlijk in de opdracht en draai ze in de voorgrond: daaraan herkent het script je eigen verslag.
@@ -326,8 +327,8 @@ def uitvoer_van(naam: str, antwoord) -> tuple[str, object, int]:
     """De tekst die vervangen kan worden, een functie die een vervanging in dezelfde vorm zet, en de geschatte tokens.
 
     Past de vorm niet bij de tool, dan toont Claude Code toch het origineel. Van een andere tool telt de uitvoer dus wel
-    mee, maar blijft ze staan. Dat geldt ook voor een PDF en een notebook via `Read`: vervangen kan daar wel, maar de
-    eigenaar aanvaardt ze voorlopig als uitzondering (besluit 146). Een beeld telt mee als BEELD en blijft ook staan.
+    mee, maar blijft ze staan. Dat geldt ook voor een PDF en een notebook via `Read`, en voor een beeld, dat telt als BEELD:
+    de eigenaar aanvaardt die voorlopig als uitzondering (besluit 146).
     """
     if naam in ("Write", "Edit", "NotebookEdit"):  # het antwoord bevat het hele bestand, de agent ziet één regel
         return "", None, 0
@@ -392,7 +393,10 @@ def gemeten(regels: list[dict], opdracht: str, geteld: list[str]) -> tuple[int, 
 
     De laatste beurt met een meting bevat alles van voor haar. Wat er in het verslag op volgt (uitvoer van een mislukte
     opdracht, een nieuw bericht, een bijlage) telt erbij. Staat `opdracht` er nog niet in, dan loopt haar beurt nog: dan telt
-    ook een schatting mee van wat die beurt zelf schrijft."""
+    ook een schatting mee van wat die beurt zelf schrijft.
+
+    Grenzen van die schatting: schrijft de lopende beurt zelf meer dan ongeveer 15.000 tokens, dan telt ze te weinig. Is het
+    gesprek net samengevat, dan is de laatste gemeten beurt nog die van voor de samenvatting en telt ze veel te veel."""
     agent = [(nr, d["message"]) for nr, d in enumerate(regels) if d.get("type") == "assistant" and isinstance(d.get("message"), dict)]
     laatste = next((b.get("id") for nr, b in reversed(agent) if beurten([regels[nr]])), None)
     begin = next((nr for nr, b in agent if laatste and b.get("id") == laatste), -1)
