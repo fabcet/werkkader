@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import threading
@@ -81,6 +82,19 @@ def test_de_hoogste_telt_ook_de_stand_waarop_samengevat_werd(verslag):
     uit = draai("meten", verslag(beurt("a", 156_834), grens, beurt("b", 60_477)))
 
     assert uit.stdout.startswith("TE-VOL ") and "hoogste=206265" in uit.stdout and "beurten=2" in uit.stdout
+
+
+def test_meten_zegt_dat_de_stand_bij_het_samenvatten_een_schatting_is(verslag):
+    """In keuring 2 noteerde Claude Code 155.769, terwijl het gesprek berekend op ongeveer 214.700 stond."""
+    grens = {"type": "system", "subtype": "compact_boundary", "compactMetadata": {"trigger": "auto", "preTokens": 155_769}}
+
+    met = draai("meten", verslag(beurt("a", 123_400), grens, beurt("b", 60_000))).stdout
+    zwaarder = draai("meten", verslag(beurt("a", 156_000), grens, beurt("b", 60_000))).stdout
+    zonder = draai("meten", verslag(beurt("a", 123_400), beurt("b", 60_000))).stdout
+
+    assert "hoogste=155769 " in met and "samengevat=1" in met and "te laag" in met
+    assert "hoogste=156000 " in zwaarder and "te laag" in zwaarder  # ook dan kan het gesprek hoger gestaan hebben
+    assert "te laag" not in zonder and zonder.count("\n") == met.count("\n") == 1
 
 
 @pytest.mark.parametrize("tokens,woord", [(149_999, "OK"), (150_000, "AFRONDEN"), (179_999, "AFRONDEN"),
@@ -439,11 +453,13 @@ def test_een_agent_draagt_over_en_start_geen_gesprek(hook, tokens):
 
 # Begrenzen, als hook: de uitvoer van één beurt mag het gesprek niet over de bovengrens duwen
 
-GROOT = "woord " * 7_000  # 42.000 tekens, hoogstens 21.000 tokens
+GROOT = "woord " * 3_500  # 21.000 tekens, geteld als 21.000 tokens
+# De bestanden uit keuring 2: 3.400 regels met één getal. Echt gemeten: ongeveer 22.900 tokens per bestand.
+KORTE_REGELS = "".join(f"{i % 40}.{i % 10}\n" for i in range(3_400))
 
 
-def gelezen(t):
-    return {"type": "text", "file": {"filePath": "/x/deel.txt", "content": t, "numLines": 1, "startLine": 1, "totalLines": 1}}
+def gelezen(t, vanaf=1):
+    return {"type": "text", "file": {"filePath": "/x/deel.txt", "content": t, "numLines": 1, "startLine": vanaf, "totalLines": 1}}
 
 
 @pytest.fixture
@@ -555,3 +571,73 @@ def test_uitvoer_die_claude_code_zelf_al_in_een_bestand_zette_blijft_staan(rem):
 
     assert rem("t1", bash, naam="Bash", s1=s1) is None
     assert rem("t2", gelezen(GROOT)) is None  # 21.000 van de 25.000 die nog mogen
+
+
+def test_korte_regels_tellen_met_hun_regelnummers(rem):
+    """Keuring 2: vier zulke bestanden naast elkaar vanaf 123.400 kwamen door, en het gesprek op ongeveer 214.700."""
+    ids = ["t1", "t2", "t3", "t4"]
+    s1 = [beurt("a", 123_400, *(opdracht(i, "Read") for i in ids))]
+
+    assert [rem(i, gelezen(KORTE_REGELS), s1=s1) is None for i in ids] == [True, False, False, False]
+
+
+def test_een_leesopdracht_heeft_geen_plafond_van_25000(rem):
+    """Echt gemeten: 6.000 regels met één getal kostten in één leesopdracht 41.500 tokens, zonder allow_large."""
+    s1 = [beurt("a", 140_000, opdracht("t1", "Read"))]
+
+    assert rem("t1", gelezen("".join(f"{i % 40}.{i % 10}\n" for i in range(6_000))), s1=s1) is not None
+
+
+def test_zeldzame_tekens_tellen_in_bytes(rem):
+    """Echt gemeten: 9.000 tekens spijkerschrift kostten 37.000 tokens."""
+    assert rem("t1", gelezen("\U00012000" * 9_000), s1=[beurt("a", 140_000, opdracht("t1", "Read"))]) is not None
+
+
+def test_veel_korte_uitvoer_naast_elkaar_telt_ook(rem):
+    """Eén korte uitvoer komt altijd door, tien naast elkaar niet: samen zijn ze groot."""
+    ids = [f"t{i}" for i in range(10)]
+    s1 = [beurt("a", 174_000, *(opdracht(i, "Read") for i in ids))]
+
+    door = [rem(i, gelezen("woord " * 600), s1=s1) is None for i in ids]
+
+    assert door == [True] + [False] * 9
+    assert rem("t9", gelezen("ok")) is None  # korter dan de uitleg die in de plaats zou komen
+
+
+def lees_volgens_de_raad(rem, bestand, nu, uitleg):
+    """Leest zoals de agent: een deel per beurt, alleen, zo groot als de raad toelaat. Geeft het aantal beurten."""
+    if m := re.search(r"hoogstens (\d+) regels", uitleg):
+        regels, n = bestand.split("\n"), int(m[1])
+        delen = [gelezen("\n".join(regels[i:i + n]), vanaf=i + 1) for i in range(0, len(regels), n)]
+        naam = "Read"
+    else:
+        n = int(re.search(r"head -c (\d+)", uitleg)[1])
+        ruw = bestand.encode()
+        delen = [{"stdout": ruw[i:i + n].decode(), "stderr": ""} for i in range(0, len(ruw), n)]
+        naam = "Bash"
+    for i, deel in enumerate(delen):  # de context groeide door de uitleg en het antwoord
+        assert rem(f"d{i}", deel, naam=naam, s1=[beurt(f"b{i}", nu + 900, opdracht(f"d{i}", naam))]) is None
+    return len(delen)
+
+
+@pytest.mark.parametrize("nu", [120_000, 160_000, 172_000, 174_900, 179_000])
+@pytest.mark.parametrize("bestand", ["".join(f"{i % 40}.{i % 10}\n" for i in range(9_990)), GROOT * 3,
+                                     "kort\n" * 500 + ("lang " * 180 + "\n") * 80], ids=["korte", "een-regel", "gemengd"])
+def test_een_deel_volgens_de_raad_komt_altijd_door(rem, nu, bestand):
+    """Anders vraagt de rem telkens opnieuw om hetzelfde te lezen."""
+    uit = rem("t1", gelezen(bestand), s1=[beurt("a", nu, opdracht("t1", "Read"))])
+    bash = rem("t1", {"stdout": bestand, "stderr": ""}, naam="Bash")
+
+    for uitleg in (uit["file"]["content"], bash["stdout"]):
+        assert 1 < lees_volgens_de_raad(rem, bestand, nu, uitleg) < 60
+
+
+def test_naast_andere_uitvoer_is_de_raad_eerst_alleen_te_lezen(rem):
+    """Wat er dan nog mag, hangt af van de volgende beurt: de rem geeft het getal pas als de opdracht alleen staat."""
+    s1 = [beurt("a", 130_000, opdracht("t1", "Read"), opdracht("t2", "Read"))]
+    rem("t1", gelezen(KORTE_REGELS), s1=s1)
+
+    uitleg = rem("t2", gelezen(KORTE_REGELS))["file"]["content"]
+
+    assert "alleen" in uitleg and not re.search(r"\d+ regels", uitleg)
+    assert rem("t3", gelezen(KORTE_REGELS), s1=[beurt("b", 60_000, opdracht("t3", "Read"))]) is None

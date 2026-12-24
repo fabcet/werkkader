@@ -21,8 +21,10 @@ De regel begint met een woord:
            BEZIG      --duur is om: start het script opnieuw
 
 `hoogste` is de zwaarste beurt: de invoer, ook uit de cache, plus de uitvoer. `meten` telt ook de stand mee waarop een
-gesprek samengevat werd: daar zit de uitvoer van de opdrachten in die na de laatste beurt nog bijkwam. `som` telt elke beurt op en dus de
-cache telkens opnieuw: dat is geen kost. `melden` kijkt alleen naar de laatste beurt: na een
+gesprek samengevat werd, zoals Claude Code ze noteert. Dat is een schatting die te laag kan zijn: in een keuring 155.769,
+terwijl het gesprek berekend op ongeveer 214.700 stond. Is er samengevat, dan zegt de regel dat erbij, en bewijst `hoogste`
+niet dat het gesprek onder een grens bleef. Het echte getal toont alleen een volgende beurt zonder samenvatting. `som` telt
+elke beurt op en dus de cache telkens opnieuw: dat is geen kost. `melden` kijkt alleen naar de laatste beurt: na een
 samenvatting is de context weer kleiner. Exitcode 0 met een antwoord, 2 als er niets te meten valt.
 De vorm van een verslag: skills/misloop/claude-code.md.
 """
@@ -49,10 +51,22 @@ WACHT_OP_BEURT = 3.0
 # gesprek zo van 156.314 naar 206.265. Boven deze stand houdt `begrenzen` uitvoer achter. 5.000 onder de bovengrens, voor
 # wat de hook niet meetelt.
 RUIMTE_TOT = 175_000
-# Voorzichtig geschat: Nederlandse tekst telde in de proeven ongeveer 2 tekens per token, code meer.
-TEKENS_PER_TOKEN = 2
-# Zo korte uitvoer komt altijd door: ook een vol gesprek moet zijn geheugensteun lezen en een opvolger kunnen starten.
+# De rem telt liever te veel: één token per byte in UTF-8, met de regelnummers die `Read` erbij zet. Voor gewone tekst is dat
+# één token per teken. Gemeten met regelnummers: 2,35 tekens per token voor gewone tekst, 1,38 voor korte regels, en 0,26
+# voor spijkerschrift, dat is 1,02 byte. Een plafond per leesopdracht is er niet: de beschrijving van `Read` noemt 25.000 tokens,
+# maar één leesopdracht zonder `allow_large` kostte er 41.500.
+# Zo korte uitvoer komt altijd door als er in de beurt nog niets anders door kwam: ook een vol gesprek moet zijn geheugensteun
+# lezen en een opvolger kunnen starten. Naast andere uitvoer telt ze gewoon mee, want tien keer kort is samen groot.
 KORT = 4_000
+# Nog korter is de uitleg die in de plaats zou komen niet.
+HEEL_KORT = 500
+# Zoveel kleiner dan de ruimte is het deel dat de rem aanraadt: tegen de volgende beurt groeide de context door de uitleg en
+# het antwoord. Bleek dat te weinig, dan komt een nieuw, kleiner getal, tot een deel onder KORT valt en altijd doorkomt.
+MARGE = 1_000
+# Zet Claude Code uitvoer zelf in een bestand, dan toont het alleen het begin en het pad: gemeten hoogstens 2.351 bytes.
+BEGIN = 2_500
+# Een opdracht in Bash toont hoogstens 30.000 tekens, de rest zet Claude Code in een bestand.
+HOOGSTENS_BASH = 25_000
 # Een beeld telt in tokens niet zoals zijn tekens.
 BEELD = 5_000
 AFRONDEN = 150_000
@@ -91,10 +105,16 @@ MELDING_SESSIE = {
 }
 ACHTERGEHOUDEN = ("Niet getoond door de hook contextgrens van het werkkader: deze uitvoer van {tekens} tekens zou je context "
                   "in één beurt voorbij de bovengrens duwen. ")
-LEES_LATER = ("Lees dit bestand in je volgende beurt opnieuw, alleen en niet naast andere opdrachten. Krijg je dit dan weer, "
-              "lees het dan in delen met offset en limit, van hoogstens {ruimte} tekens per beurt.")
+LEES_LATER = "Lees dit bestand in je volgende beurt opnieuw. "
 BEWAARD = ("De opdracht is wel uitgevoerd: draai ze niet opnieuw. De volledige uitvoer staat in {pad} . Lees dat bestand in je "
-           "volgende beurt met de tool Read, in delen met offset en limit, van hoogstens {ruimte} tekens per beurt.")
+           "volgende beurt met de tool Read. ")
+# Naast andere uitvoer is de ruimte van de volgende beurt niet te voorspellen. Staat de opdracht alleen, dan geeft de rem een getal.
+ALLEEN = ("Doe dat alleen, niet naast andere opdrachten. Krijg je dit dan weer, dan staat erbij hoeveel je per beurt kan lezen.")
+DELEN = ("Doe dat in delen, met één deel per beurt en niet naast andere opdrachten: {hoe}. Is je context ondertussen "
+         "samengevat, dan mag het in één keer.")
+IN_REGELS = "met offset en limit, van hoogstens {n} regels"
+IN_BYTES = ("er staat een regel in die te lang is voor offset en limit, dus lees met Bash: `head -c {n}` op dat bestand, en "
+            "daarna telkens `tail -c +<begin>` met `| head -c {n}`")
 ZELF = re.compile(r"\b(?:meten|wachten)\b[^\n]*\bzelf\b")
 
 
@@ -222,7 +242,10 @@ def stand(hoogste: int, args) -> str:
 
 
 def regel(woord: str, pad: pathlib.Path, per_beurt: list[int], samengevat: list[int] = []) -> str:
-    return f"{woord} {pad.stem} hoogste={max(per_beurt + samengevat, default=0)} som={sum(per_beurt)} beurten={len(per_beurt)}"
+    basis = f"{woord} {pad.stem} hoogste={max(per_beurt + samengevat, default=0)} som={sum(per_beurt)} beurten={len(per_beurt)}"
+    if not samengevat:
+        return basis
+    return f"{basis} samengevat={len(samengevat)} (hoogste kan te laag zijn: de stand bij het samenvatten is een schatting)"
 
 
 def meten(args) -> int:
@@ -265,6 +288,27 @@ def verslag_van(invoer: dict) -> pathlib.Path:
     return pad
 
 
+def bytes_van(tekst: str) -> int:
+    return len(tekst.encode("utf-8", "surrogatepass"))
+
+
+def maten_van(tekst: str, eerste: int = 1) -> list[int]:
+    """Bytes per regel zoals `Read` ze toont: het regelnummer, een tab, de regel en een regeleinde."""
+    return [len(str(nr)) + 1 + bytes_van(r) + 1 for nr, r in enumerate(tekst.split("\n"), eerste)]
+
+
+def regels_per_deel(maten: list[int], ruimte: int) -> int:
+    """Het grootste aantal regels waarvan elk deel in de ruimte past, waar het ook begint. 0: één regel is al te lang."""
+    aantal, start, som = len(maten), 0, 0
+    for eind, maat in enumerate(maten):
+        som += maat
+        while som > ruimte:
+            aantal = min(aantal, eind - start)
+            som -= maten[start]
+            start += 1
+    return aantal
+
+
 def uitvoer_van(naam: str, antwoord) -> tuple[str, object, int]:
     """De tekst die vervangen kan worden, een functie die een vervanging in dezelfde vorm zet, en de geschatte tokens.
 
@@ -277,20 +321,21 @@ def uitvoer_van(naam: str, antwoord) -> tuple[str, object, int]:
         tekst, zet = antwoord, (lambda t: t) if naam.startswith("mcp__") else None
     elif naam == "Read" and antwoord.get("type") == "text":
         tekst, zet = antwoord["file"]["content"], lambda t: {**antwoord, "file": {**antwoord["file"], "content": t}}
+        return tekst, zet, sum(maten_van(tekst, antwoord["file"].get("startLine", 1)))
     elif naam == "Read" and antwoord.get("type") == "image" or naam == "Bash" and antwoord.get("isImage"):
         return "", None, BEELD
     elif naam == "Bash" and antwoord.get("persistedOutputPath"):  # Claude Code toont alleen het begin en het pad
-        return "", None, KORT // TEKENS_PER_TOKEN
+        return "", None, BEGIN
     elif naam == "Bash":
         tekst = "\n".join(filter(None, (antwoord["stdout"], antwoord["stderr"])))
         zet = lambda t: {**antwoord, "stdout": t, "stderr": ""}
     elif naam.startswith("mcp__") and isinstance(antwoord, list):
         andere = [b for b in antwoord if b.get("type") != "text"]
         tekst = "\n".join(b["text"] for b in antwoord if b.get("type") == "text")
-        return tekst, lambda t: [{"type": "text", "text": t}, *andere], len(tekst) // TEKENS_PER_TOKEN + BEELD * len(andere)
+        return tekst, lambda t: [{"type": "text", "text": t}, *andere], bytes_van(tekst) + BEELD * len(andere)
     else:
         tekst, zet = json.dumps(antwoord, ensure_ascii=False), None
-    return tekst, zet, len(tekst) // TEKENS_PER_TOKEN
+    return tekst, zet, bytes_van(tekst)
 
 
 def bewaar(tekst: str) -> pathlib.Path:
@@ -300,9 +345,20 @@ def bewaar(tekst: str) -> pathlib.Path:
     if map_.is_symlink() or map_.stat().st_uid != os.getuid():
         raise Fout(f"{map_} is niet van deze gebruiker")
     pad = map_ / f"{uuid.uuid4().hex}.txt"
-    with open(os.open(pad, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f:
+    with open(os.open(pad, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8", errors="replace") as f:
         f.write(tekst)
     return pad
+
+
+def raad(naam: str, antwoord, tekst: str, ruimte: int, al: int) -> str:
+    """Hoe de agent achtergehouden uitvoer later leest. Een deel van deze grootte moet door de rem komen, anders vraagt ze
+    telkens opnieuw hetzelfde."""
+    if al:
+        return ALLEEN
+    deel = max(KORT, ruimte) - MARGE
+    if n := regels_per_deel(maten_van(tekst, antwoord["file"].get("startLine", 1) if naam == "Read" else 1), deel):
+        return DELEN.format(hoe=IN_REGELS.format(n=n))
+    return DELEN.format(hoe=IN_BYTES.format(n=min(deel, HOOGSTENS_BASH)))
 
 
 def begrenzen(args) -> int:
@@ -326,14 +382,13 @@ def begrenzen(args) -> int:
             vorige, _, al = f.read().partition(" ")
             al = int(al) if vorige == beurt else 0
             ruimte = args.ruimte_tot - nu - al
-            achter = zet and len(tekst) > KORT and tokens > ruimte
+            achter = zet and tokens > ruimte and tokens > (HEEL_KORT if al else KORT)
             f.truncate(0)
             f.write(f"{beurt} {al + (0 if achter else tokens)}")
         if not achter:
             return 0
-        per_beurt = max(KORT, (args.ruimte_tot - nu) * TEKENS_PER_TOKEN)
         vervanging = ACHTERGEHOUDEN.format(tekens=len(tekst)) + (
-            LEES_LATER.format(ruimte=per_beurt) if naam == "Read" else BEWAARD.format(ruimte=per_beurt, pad=bewaar(tekst)))
+            LEES_LATER if naam == "Read" else BEWAARD.format(pad=bewaar(tekst))) + raad(naam, invoer["tool_response"], tekst, ruimte, al)
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": zet(vervanging)}}))
     except Exception as fout:
         print(f"context: niet begrensd: {fout!r}", file=sys.stderr)
