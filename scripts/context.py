@@ -6,7 +6,8 @@
     context.py melden                      voor de hook contextgrens: leest zijn invoer op stdin, meldt elke grens die gehaald is,
                                            en in een gesprek al vanaf 110.000 BIJWERKEN: de geheugensteun
     context.py begrenzen                   voor dezelfde hook na elke opdracht: houdt grote uitvoer achter die de beurt over
-                                           175.000 zou duwen, en zegt de agent hoe hij ze later leest
+                                           175.000 zou duwen, en zegt de agent hoe hij ze later leest. Een PDF of
+                                           notebook via Read komt voorlopig altijd door (besluit 146), een beeld ook
 
 <wie> is `zelf` (de sessie of agent die dit script start), het id van een sessie of agent, of het pad van een verslag.
 Schrijf `meten zelf` letterlijk in de opdracht en draai ze in de voorgrond: daaraan herkent het script je eigen verslag.
@@ -68,7 +69,8 @@ MARGE = 1_000
 BEGIN = 2_500
 # Een opdracht in Bash toont hoogstens 30.000 tekens, de rest zet Claude Code in een bestand.
 HOOGSTENS_BASH = 25_000
-# Een beeld telt in tokens niet zoals zijn tekens.
+# Een beeld telt in tokens niet zoals zijn tekens. Claude Code verkleint een groot beeld: gemeten via `Read` kost het dan
+# ongeveer 4.860 tokens, met de regel over de afmetingen erbij.
 BEELD = 5_000
 AFRONDEN = 150_000
 MAXIMUM = 180_000
@@ -315,7 +317,8 @@ def uitvoer_van(naam: str, antwoord) -> tuple[str, object, int]:
     """De tekst die vervangen kan worden, een functie die een vervanging in dezelfde vorm zet, en de geschatte tokens.
 
     Past de vorm niet bij de tool, dan toont Claude Code toch het origineel. Van een andere tool telt de uitvoer dus wel
-    mee, maar blijft ze staan.
+    mee, maar blijft ze staan. Dat geldt ook voor een PDF en een notebook via `Read`: vervangen kan daar wel, maar de
+    eigenaar aanvaardt ze voorlopig als uitzondering (besluit 146). Een beeld telt mee als BEELD en blijft ook staan.
     """
     if naam in ("Write", "Edit", "NotebookEdit"):  # het antwoord bevat het hele bestand, de agent ziet één regel
         return "", None, 0
