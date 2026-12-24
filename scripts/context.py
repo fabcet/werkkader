@@ -53,8 +53,8 @@ WACHT_OP_BEURT = 3.0
 # wat de hook niet meetelt.
 RUIMTE_TOT = 175_000
 # De rem telt liever te veel: één token per byte in UTF-8, met de regelnummers die `Read` erbij zet. Voor gewone tekst is dat
-# één token per teken. Gemeten met regelnummers: 2,35 tekens per token voor gewone tekst, 1,38 voor korte regels, en 0,26
-# voor spijkerschrift, dat is 1,02 byte. Een plafond per leesopdracht is er niet: de beschrijving van `Read` noemt 25.000 tokens,
+# één token per teken. Gemeten met regelnummers: 2,2 tekens per token voor gewone tekst, 1,4 voor korte regels, en voor
+# spijkerschrift ongeveer één token per byte. Een plafond per leesopdracht is er niet: de beschrijving van `Read` noemt 25.000 tokens,
 # maar één leesopdracht zonder `allow_large` kostte er 41.500.
 # Zo korte uitvoer komt altijd door als er in de beurt nog niets anders door kwam: ook een vol gesprek moet zijn geheugensteun
 # lezen en een opvolger kunnen starten. Naast andere uitvoer telt ze gewoon mee, want tien keer kort is samen groot.
