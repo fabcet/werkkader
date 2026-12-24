@@ -628,8 +628,27 @@ def test_een_deel_volgens_de_raad_komt_altijd_door(rem, nu, bestand):
     uit = rem("t1", gelezen(bestand), s1=[beurt("a", nu, opdracht("t1", "Read"))])
     bash = rem("t1", {"stdout": bestand, "stderr": ""}, naam="Bash")
 
-    for uitleg in (uit["file"]["content"], bash["stdout"]):
+    # Zonder regelnummers past de uitvoer van Bash soms wel. Alleen dan mag ze zonder raad door.
+    assert (bash is None) == (len(bestand.encode()) <= 175_000 - nu)
+    for uitleg in [uit["file"]["content"]] + ([bash["stdout"]] if bash else []):
         assert 1 < lees_volgens_de_raad(rem, bestand, nu, uitleg) < 60
+
+
+def test_de_raad_in_bytes_leest_het_gevraagde_deel(rem, tmp_path):
+    """De opdracht uit de raad, echt uitgevoerd: samen geven de delen het bestand vanaf de gevraagde regel, zonder gat."""
+    regels = "overslaan\n" * 40 + "kort\n" * 500 + ("lang " * 180 + "\n") * 80
+    bestand = tmp_path / "gemengd.txt"
+    bestand.write_text(regels)
+    gevraagd = regels[len("overslaan\n") * 40:]
+
+    uitleg = rem("t1", gelezen(gevraagd, vanaf=41), s1=[beurt("a", 174_000, opdracht("t1", "Read"))])["file"]["content"]
+    commando, n = re.search(r"`(.*)`", uitleg)[1].replace("<bestand>", str(bestand)), int(re.search(r"head -c (\d+)", uitleg)[1])
+    delen, begin = [], 1
+    while deel := subprocess.run(commando.replace("<begin>", str(begin)), shell=True, capture_output=True, text=True).stdout:
+        delen.append(deel)
+        begin += n
+
+    assert "".join(delen) == gevraagd and len(delen) < 60
 
 
 def test_naast_andere_uitvoer_is_de_raad_eerst_alleen_te_lezen(rem):

@@ -32,6 +32,7 @@ De vorm van een verslag: skills/misloop/claude-code.md.
 import argparse
 import fcntl
 import json
+import math
 import os
 import pathlib
 import re
@@ -107,14 +108,15 @@ ACHTERGEHOUDEN = ("Niet getoond door de hook contextgrens van het werkkader: dez
                   "in één beurt voorbij de bovengrens duwen. ")
 LEES_LATER = "Lees dit bestand in je volgende beurt opnieuw. "
 BEWAARD = ("De opdracht is wel uitgevoerd: draai ze niet opnieuw. De volledige uitvoer staat in {pad} . Lees dat bestand in je "
-           "volgende beurt met de tool Read. ")
+           "volgende beurt. ")
 # Naast andere uitvoer is de ruimte van de volgende beurt niet te voorspellen. Staat de opdracht alleen, dan geeft de rem een getal.
-ALLEEN = ("Doe dat alleen, niet naast andere opdrachten. Krijg je dit dan weer, dan staat erbij hoeveel je per beurt kan lezen.")
+ALLEEN = ("Doe dat met de tool Read, alleen en niet naast andere opdrachten. Krijg je dit dan weer, dan staat erbij hoeveel je per beurt kan lezen.")
 DELEN = ("Doe dat in delen, met één deel per beurt en niet naast andere opdrachten: {hoe}. Is je context ondertussen "
          "samengevat, dan mag het in één keer.")
-IN_REGELS = "met offset en limit, van hoogstens {n} regels"
-IN_BYTES = ("er staat een regel in die te lang is voor offset en limit, dus lees met Bash: `head -c {n}` op dat bestand, en "
-            "daarna telkens `tail -c +<begin>` met `| head -c {n}`")
+IN_REGELS = "met de tool Read, met offset en limit, van hoogstens {n} regels"
+# Eén lange regel tussen korte maakt het aantal regels dat altijd past heel klein. Dan zijn het er met bytes veel minder.
+IN_BYTES = ("de regels zijn te lang of te ongelijk voor offset en limit, dus lees met Bash: "
+            "`{vanaf}tail -c +<begin> | head -c {n}`, eerst met begin 1 en daarna telkens {n} verder")
 ZELF = re.compile(r"\b(?:meten|wachten)\b[^\n]*\bzelf\b")
 
 
@@ -356,9 +358,12 @@ def raad(naam: str, antwoord, tekst: str, ruimte: int, al: int) -> str:
     if al:
         return ALLEEN
     deel = max(KORT, ruimte) - MARGE
-    if n := regels_per_deel(maten_van(tekst, antwoord["file"].get("startLine", 1) if naam == "Read" else 1), deel):
-        return DELEN.format(hoe=IN_REGELS.format(n=n))
-    return DELEN.format(hoe=IN_BYTES.format(n=min(deel, HOOGSTENS_BASH)))
+    eerste = antwoord["file"].get("startLine", 1) if naam == "Read" else 1
+    maten = maten_van(tekst, eerste)
+    regels, stuk = regels_per_deel(maten, deel), min(deel, HOOGSTENS_BASH)
+    if regels and math.ceil(len(maten) / regels) <= 2 * math.ceil(bytes_van(tekst) / stuk):
+        return DELEN.format(hoe=IN_REGELS.format(n=regels))
+    return DELEN.format(hoe=IN_BYTES.format(n=stuk, vanaf=f"tail -n +{eerste} <bestand> | "))
 
 
 def begrenzen(args) -> int:
