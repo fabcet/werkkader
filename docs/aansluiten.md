@@ -87,6 +87,8 @@ Heb je een projectenkaart, een eigen repo met wat je voor al je projecten al bes
 Sluit dit repo aan op het werkkader met de skill aansluiten. Vind je die skill niet, stop dan en toon me /tmp/werkkader-setup.log. Mijn projectenkaart is het andere repo in deze sessie: lees die eerst en vraag me niet wat daar al beslist is.
 ```
 
+De agent zet daarna in de README van het project een link naar je projectenkaart, met de nummers van de besluiten die het project volgt. Zo zie je later welk project ze gebruikt.
+
 Dit deel over de projectenkaart is nog niet getest.
 
 De agent leest eerst alles, stelt je vragen, en eindigt met een PR die jij merget.
