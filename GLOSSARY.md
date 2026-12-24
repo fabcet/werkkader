@@ -42,6 +42,9 @@ _Avoid_: quarantaine, cooldown
 **Vrijgegeven versie**: De nieuwste versie van het werkkader die naar elk project mag, omdat ze de rijptijd haalde of omdat de eigenaar ze dringend vrijgaf. Het huis kan al verder staan (besluit 143).
 _Avoid_: getekende uitgave (die is ondertekend), laatste versie (dat is die van de kanarie)
 
+**Uitrusting**: De skills en koppelingen die een sessie in één project vanaf de start meekrijgt. Begint klein met de vaste kern, groeit als de nood er is, en krimpt als iets een maand niet gebruikt is (besluit 149).
+_Avoid_: gereedschap (een skill is vakmanschap), werkplaats (daar wordt bouwgereedschap gebouwd)
+
 **Merkteken**: De regel `> *Door Claude, in een sessie.*` onder elk issue en elke comment van een agent. Nodig omdat een agent met het account van de eigenaar schrijft. Vervangt de Engelse regel van de skill `triage` (besluit 128).
 _Avoid_: handtekening (dat is die van een getekende uitgave)
 
