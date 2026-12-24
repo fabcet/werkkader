@@ -11,6 +11,10 @@ Regels voor elk project. Uit `werkkader`, blok "alle". Niet hier aanpassen: een 
 - Past een skill het werk, laad ze voor je begint. Een issue dat bij één skill hoort, begint in de titel met `/<skill>: `.
 - Lees zelf de bron (het systeem, de log, de data) voor je iets beweert of vraagt. Niet het geheugen, een README of een export.
 - Onduidelijke vraag of plan: grill tot elke tak beantwoord is, voor je bouwt.
+- Zoek bij elk onbekend punt eerst wat al bestaat: overnemen, dan aanpassen, pas dan zelf bouwen.
+- Kost is de basis: minimale kosten, met minimale moeite en maximale flexibiliteit. Stel je iets voor, noem dan de vaste kost per maand, de kost per gebruik, het onderhoud en hoe makkelijk je weer weg kan.
+- Mik op iets wat de eigenaar echt gaat gebruiken. Iets bouwen om te leren mag, als het één vraag beantwoordt die een echt project nodig heeft. Leg vooraf vast wanneer het klaar is en wat het hoogstens kost. Daarna stopt het, en wat je leerde komt op de projectenkaart van de eigenaar, als die er is.
+- Denk structureel: kies wat ook later nog klopt, niet de snelste omweg.
 - Lees de best practices over het onderwerp voor je bouwt of iets voorstelt: de skill `best-practices` wijst het bestand aan.
 - Voor je bouwt, ligt vast wat klaar is: "Klaar als" met een regel `Bewijs:` per punt. Verlaag het nooit. Toon in je antwoord het ruwe bewijs, en zeg wat niet geverifieerd is.
 - Wie bouwt, keurt nooit eigen werk en verzwakt nooit een test. Een aparte sessie met verse context keurt, met de skill `verifieren`. Drie keer afgekeurd: stop en leg het voor.

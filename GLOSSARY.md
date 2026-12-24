@@ -60,6 +60,9 @@ _Avoid_: logboek (dat hoort bij een groot ticket), handoff, samenvatting (die ma
 **Rem**: Wat grote uitvoer achterhoudt voor ze een gesprek of agent in één beurt voorbij de bovengrens van 180.000 tokens duwt. De agent leest die uitvoer later, in delen (besluit 146).
 _Avoid_: contextgrens (de rem bewaakt ze), slot (dat weigert een opdracht; de rem laat ze uitvoeren)
 
+**Projectenkaart**: Een eigen repo van de eigenaar met wat voor alle projecten al beslist is, wat nog onbekend is en welk project het uitzoekt. Staat naast het werkkader: dat zegt hoe er gewerkt wordt, de projectenkaart wat er al vastligt. Geen project en geen werf, want er wordt niets gebouwd. Niet elke eigenaar heeft er een (besluit 147).
+_Avoid_: de kaart (dat is die van de skill `wayfinder`), werfdossier (dat geldt op één werf)
+
 ## De metafoor van de metser
 
 **Metser**: Wie met gereedschap en vakmanschap op een werf een product bouwt. Een rol, geen persoon. De metser kiest het bestek en tekent de oplevering. Een agent is nooit de metser, ook niet als hij zelf een muur zet. Wie een product alleen gebruikt, zoals een dokter met een praktijk-app, is klant en geen metser. Bouwt een klant er op zijn eigen werf iets mee, dan is hij daar de metser. Persoonsgegevens ziet de metser alleen op schriftelijke vraag van de klant, via een beheerfunctie in het gebouw, nooit met zijn bouwgereedschap.

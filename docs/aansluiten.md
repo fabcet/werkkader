@@ -1,6 +1,6 @@
 # Een project aansluiten op het werkkader
 
-> **Getest op 2026-12-23**, in de cloud, met twee projecten die niet online staan. Nog niet getest: de sleutel uit deel 2 (het werkkader stond toen openbaar), deel 5 voor een website, en een nieuwe versie die vanzelf binnenkomt (deel 7). Lukt iets niet, dan klopt de handleiding niet, niet jij.
+> **Getest op 2026-12-23**, in de cloud, met twee repo's die niet online staan. Nog niet getest: de sleutel uit deel 2 (het werkkader stond toen openbaar), deel 5 voor een website, en een nieuwe versie die vanzelf binnenkomt (deel 7). Lukt iets niet, dan klopt de handleiding niet, niet jij.
 
 Voor de eigenaar. Wat hier staat, doe jij; al de rest doet de agent met de skill `aansluiten`. Een bestaand en een nieuw project volgen dezelfde weg.
 
@@ -80,6 +80,14 @@ Start een sessie op dat repo in de nieuwe omgeving, en plak:
 ```text
 Sluit dit repo aan op het werkkader met de skill aansluiten. Vind je die skill niet, stop dan en toon me /tmp/werkkader-setup.log.
 ```
+
+Heb je een projectenkaart, een eigen repo met wat je voor al je projecten al besliste? Geef de sessie dan ook dat repo, en plak deze tekst in plaats van de vorige:
+
+```text
+Sluit dit repo aan op het werkkader met de skill aansluiten. Vind je die skill niet, stop dan en toon me /tmp/werkkader-setup.log. Mijn projectenkaart is het andere repo in deze sessie: lees die eerst en vraag me niet wat daar al beslist is.
+```
+
+Dit deel over de projectenkaart is nog niet getest.
 
 De agent leest eerst alles, stelt je vragen, en eindigt met een PR die jij merget.
 
