@@ -1,6 +1,6 @@
 # Rollen: wie is waarvoor verantwoordelijk
 
-Het principe: voor elk ding is er maar één verantwoordelijke (besluit 150). Zo weet de eigenaar waar iets staat, en een agent waar hij het aanpast.
+Het principe: voor elk ding is er maar één verantwoordelijke (besluit 151). Zo weet de eigenaar waar iets staat, en een agent waar hij het aanpast.
 
 ## Wie
 
