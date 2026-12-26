@@ -13,7 +13,7 @@ Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijke
 
 1. **Kijk de werkplek na.** In de cloud eindigt `/tmp/werkkader-setup.log` op `werkkader: klaar`. Elders: `git config core.hooksPath` wijst naar de hooks van een clone van werkkader, en de skills van de basis staan er. Mist er iets, stop en zeg wat, met de regel uit de log. Haal de clone bij met een fast-forward.
 
-2. **Heeft de eigenaar een projectenkaart, lees die eerst**: een eigen repo met wat voor alle projecten al beslist is. Noemt de eigenaar er geen, vraag dan of ze bestaat en in welk repo. Kan je er niet bij, vraag dan toegang voor je verdergaat. Schrijf de besluiten op die dit project raken, met hun nummer: in stap 5 vraag je die niet opnieuw. Klaar als je die lijst hebt, of als de eigenaar zegt dat er geen projectenkaart is.
+2. **Heeft de eigenaar een projectenkaart, lees die eerst**: een eigen repo met wat voor alle projecten al beslist is. Noemt de eigenaar er geen, vraag dan of ze bestaat en in welk repo. Kan je er niet bij, vraag dan toegang voor je verdergaat. Schrijf de besluiten op die dit project raken, met hun nummer: in stap 5 vraag je die niet opnieuw, en in stap 8 komen ze in de README. Klaar als je die lijst hebt, of als de eigenaar zegt dat er geen projectenkaart is.
 
 3. **Past dit project?** Lees het hele repo voor je iets wijzigt, en `../../best-practices/overnemen.md`. Stop en zeg "nog niet beslist" bij een app met een login, klanten of een eigen opslag van persoonsgegevens, en bij elektronica. Een contactformulier dat via een formulierdienst alleen naar de mailbox gaat, mag.
 
@@ -33,7 +33,7 @@ Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijke
    - Vul de blokken: `uv run --no-project --python 3.12 python <werkkader>/scripts/sync.py <repo>`. Klaar als dezelfde opdracht met `--check` niets meldt.
    - Botst een bestaande regel met een blok, leg de keuze voor.
 
-8. **Vul het startpakket aan**, kort en alleen met wat nu waar is: `README.md`, `HANDOFF.md`, `docs/best-practices.md`, en het label `les`. Wat er al is, blijft.
+8. **Vul het startpakket aan**, kort en alleen met wat nu waar is: `README.md`, `HANDOFF.md`, `docs/best-practices.md`, en het label `les`. Wat er al is, blijft. Is er een projectenkaart, zet dan één regel in `README.md`: een link naar haar repo, en de nummers van de besluiten uit stap 2 die dit project volgt. Wijkt het project van een besluit af, noem dat nummer met de reden. Zet geen link in een openbaar repo als de projectenkaart privé is: noem dan alleen de nummers.
 
 9. **Maak tickets** voor wat ontbreekt, zoals tests of een geheim in de geschiedenis. Elk met "Klaar als", een regel `Bewijs:` per punt en het label `needs-triage`. Maak ook een ticket "eerste oogst met de hand" voor over een maand. `werkkader.oogst` zet alleen de eigenaar.
 
@@ -53,6 +53,7 @@ In een nieuwe sessie, na de merge. Toon per punt de ruwe uitvoer. Eén punt zond
 | Een verboden naam komt er niet in | in een wegwerprepo onder `/tmp`, met `WERKKADER_WOORDEN` op een map met een lijst `alle` met één verzonnen naam: een commit met die naam wordt geweigerd, een commit zonder lukt |
 | `production` is op slot | de tests van werkkader zelf: `tests/test_pre_push.py`, en `tests/test_eenrichting.py -k slot`, vanuit de clone van werkkader |
 | Startpakket en labels | de bestanden van stap 8, `docs/agents/`, en de zes labels op GitHub |
+| De README noemt de projectenkaart, als de eigenaar er een heeft | de regel uit `README.md`, en per genoemd nummer de titel van het besluit op de projectenkaart |
 | Online: de echte site staat apart | `production` bestaat, de openbare site is eraan gelijk, en staging vraagt een login |
 | Gekeurd en gemerged | het oordeel op de PR, en wie merget |
 
