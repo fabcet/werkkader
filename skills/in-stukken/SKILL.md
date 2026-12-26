@@ -101,7 +101,7 @@ De eerste mag alleen als alle vier kloppen:
 - er loopt niets meer: geen agent en geen opdracht op de achtergrond;
 - alles is bewaard: in de cloud gepusht, want daar verdwijnt de machine.
 
-In elk ander geval, bij twijfel en altijd vanuit een subagent zet je de tweede. Rond na een volledige overdracht je beurt meteen af.
+In elk ander geval, bij twijfel en altijd als je zelf door een sessie gestart bent als agent, zet je de tweede. Rond na een volledige overdracht je beurt meteen af.
 
 **Ben jij het nieuwe gesprek**, en staat de eerste regel in je opdracht? Lees eerst het overgenomen werk. Daarna:
 
