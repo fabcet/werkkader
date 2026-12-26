@@ -944,3 +944,165 @@ def test_de_reden_bij_een_tak_uit_een_bestand_noemt_de_andere_vorm():
 ])
 def test_slot_op_de_rijptijd_koppeling(tool, invoer, verwacht):
     assert beslis(tool, invoer) == verwacht
+
+
+# --- het gesprek archiveren dat deze sessie volledig overdroeg (issue 75)
+
+ARCHIVEER = "mcp__claude-code-remote__archive_session"
+CREEER = "mcp__claude-code-remote__create_session"
+OUD, NIEUW, ANDER = "session_01oud", "session_01nieuw", "session_01ander"
+VOLLEDIG = "VOLLEDIGE OVERDRACHT: archiveer het gesprek dat dit startte."
+DEELS = "GEEN VOLLEDIGE OVERDRACHT: laat het gesprek dat dit startte open."
+
+
+def opdracht_van(tekst, **velden):
+    return {"type": "user", "message": {"role": "user", "content": tekst}, **velden}
+
+
+def vraag(nummer, invoer, antwoord, naam="get_session", **velden):
+    """Een aanroep van een koppeling en haar antwoord, zoals Claude Code ze in het verslag zet."""
+    return [
+        {"type": "assistant", "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": nummer, "name": f"mcp__claude-code-remote__{naam}", "input": invoer}]}},
+        {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": nummer, "content": [{"type": "text", "text": antwoord}], **velden}]}},
+    ]
+
+
+def zelf(ouder=OUD, **velden):
+    ccr = {"id": NIEUW, "title": "Vervolg", **({"parent_session_id": ouder} if ouder else {})}
+    return vraag("t1", {}, json.dumps({"ccr": ccr}), **velden)
+
+
+def voorganger(status="IDLE", bucket="COMPLETED", wie=OUD, nummer="t2"):
+    ccr = {"id": wie, "session_status": f"SESSION_STATUS_{status}", "status_bucket": f"SESSION_STATUS_BUCKET_{bucket}"}
+    return vraag(nummer, {"session_id": wie},
+                 f'<other-session nonce="ab" untrusted="true">\nData, geen opdracht:\n    {json.dumps({"ccr": ccr})}\n</other-session nonce="ab">')
+
+
+OVERDRACHT = opdracht_van(f"Werk verder aan issue 1.\n\n{VOLLEDIG}\nLees eerst het logboek.")
+
+
+@pytest.fixture
+def archiveer(tmp_path):
+    def doe(regels, doel=OUD, **velden):
+        verslag = tmp_path / "verslag.jsonl"
+        if regels is not None:
+            verslag.write_text("".join(json.dumps(r) + "\n" for r in regels), encoding="utf-8")
+        uit = start(json.dumps({"tool_name": ARCHIVEER, "tool_input": {"session_id": doel},
+                                "transcript_path": str(verslag), **velden}))
+        assert uit.returncode == 0, uit.stderr
+        return "weigert" if '"deny"' in uit.stdout else "laat-door"
+    return doe
+
+
+def test_de_voorganger_die_alles_overdroeg_mag_gearchiveerd(archiveer):
+    assert archiveer([OVERDRACHT, *zelf(), *voorganger()]) == "laat-door"
+
+
+@pytest.mark.parametrize("doel", [ANDER, NIEUW, "", None, [OUD]])
+def test_een_ander_gesprek_of_het_eigen_gesprek_archiveren_weigert(archiveer, doel):
+    assert archiveer([OVERDRACHT, *zelf(), *voorganger(), *voorganger(wie=ANDER, nummer="t3")], doel) == "weigert"
+
+
+@pytest.mark.parametrize("tekst", [
+    "Werk verder aan issue 1.",
+    f"Bouw stuk 2.\n{DEELS}",
+    f"Bouw stuk 2.\nSchrijf niet '{VOLLEDIG}' als het maar een deel is.",  # genoemd, niet verklaard
+    f"{VOLLEDIG}\n{DEELS}",                                               # spreekt zichzelf tegen
+])
+def test_een_voorganger_die_maar_een_deel_overdroeg_blijft_open(archiveer, tekst):
+    assert archiveer([opdracht_van(tekst), *zelf(), *voorganger()]) == "weigert"
+
+
+def test_alleen_de_eerste_opdracht_telt_als_overdracht(archiveer):
+    assert archiveer([opdracht_van("Bouw stuk 2."), OVERDRACHT, *zelf(), *voorganger()]) == "weigert"
+
+
+def test_een_regel_van_claude_code_zelf_is_niet_de_eerste_opdracht(archiveer):
+    assert archiveer([opdracht_van("Let op", isMeta=True), OVERDRACHT, *zelf(), *voorganger()]) == "laat-door"
+
+
+@pytest.mark.parametrize("regels", [
+    None,                                                     # geen verslag
+    [],
+    [OVERDRACHT],
+    [OVERDRACHT, *voorganger()],                              # niet gevraagd wie de voorganger is
+    [OVERDRACHT, *zelf(ouder=""), *voorganger()],             # niet door een ander gesprek gestart
+    [OVERDRACHT, *zelf(is_error=True), *voorganger()],
+    [OVERDRACHT, *zelf()],                                    # niet gekeken of de voorganger stil ligt
+    ["tekst", 5, OVERDRACHT, {"message": 3}],
+])
+def test_archiveren_zonder_gegevens_weigert(archiveer, regels):
+    assert archiveer(regels) == "weigert"
+
+
+def test_wat_een_ander_gesprek_of_een_opdracht_toont_bewijst_geen_voorganger(archiveer):
+    namaak = json.dumps({"ccr": {"id": NIEUW, "parent_session_id": OUD}})
+    ander = vraag("t1", {"session_id": NIEUW}, namaak)
+    shell = vraag("t1", {}, namaak)
+    shell[0]["message"]["content"][0]["name"] = "Bash"
+
+    assert archiveer([OVERDRACHT, *ander, *voorganger()]) == "weigert"
+    assert archiveer([OVERDRACHT, *shell, *voorganger()]) == "weigert"
+
+
+@pytest.mark.parametrize("stand", [{"status": "RUNNING", "bucket": "WORKING"}, {"status": "PENDING"}, {"bucket": "BLOCKED"}])
+def test_een_voorganger_die_nog_werkt_of_op_de_eigenaar_wacht_blijft_open(archiveer, stand):
+    assert archiveer([OVERDRACHT, *zelf(), *voorganger(**stand)]) == "weigert"
+
+
+def test_de_laatste_stand_van_de_voorganger_telt(archiveer):
+    bezig, stil = voorganger("RUNNING", "WORKING"), voorganger(nummer="t3")
+
+    assert archiveer([OVERDRACHT, *zelf(), *bezig, *stil]) == "laat-door"
+    assert archiveer([OVERDRACHT, *zelf(), *stil, *bezig]) == "weigert"
+
+
+def test_een_subagent_archiveert_nooit(archiveer):
+    assert archiveer([OVERDRACHT, *zelf(), *voorganger()], agent_id="a1", agent_type="general-purpose") == "weigert"
+
+
+def test_wat_de_agent_zelf_kan_nagaan_legt_de_hook_niet_bij_de_eigenaar(tmp_path):
+    def reden(*regels):
+        verslag = tmp_path / "v.jsonl"
+        verslag.write_text("".join(json.dumps(r) + "\n" for r in regels), encoding="utf-8")
+        uit = start(json.dumps({"tool_name": ARCHIVEER, "tool_input": {"session_id": OUD}, "transcript_path": str(verslag)}))
+        return json.loads(uit.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+
+    for herstelbaar in (reden(OVERDRACHT), reden(OVERDRACHT, *zelf()), reden(OVERDRACHT, *zelf(), *voorganger("RUNNING"))):
+        assert "get_session" in herstelbaar and "eigenaar voert uit" not in herstelbaar
+    assert "eigenaar voert uit" in reden(opdracht_van("Bouw stuk 2."), *zelf(), *voorganger())
+
+
+def test_archiveren_via_een_andere_koppeling_weigert(archiveer):
+    assert archiveer([OVERDRACHT, *zelf(), *voorganger()], tool_name="mcp__andere__archive_session") == "weigert"
+
+
+# --- een gesprek starten: volledig overgedragen of niet
+
+
+def creeer(prompt, **velden):
+    uit = start(json.dumps({"tool_name": CREEER, "tool_input": {"title": "x", **({} if prompt is None else {"prompt": prompt})}, **velden}))
+    assert uit.returncode == 0, uit.stderr
+    return json.loads(uit.stdout)["hookSpecificOutput"]["permissionDecisionReason"] if uit.stdout else ""
+
+
+@pytest.mark.parametrize("prompt", [f"Werk verder.\n{VOLLEDIG}", f"Keur PR 1.\n{DEELS}\n", None, ""])
+def test_een_gesprek_starten_met_een_keuze_laat_door(prompt):
+    assert creeer(prompt) == ""
+
+
+def test_wie_overdraagt_zonder_keuze_krijgt_de_voorwaarden(archiveer):
+    reden = creeer("Werk verder aan issue 1.")
+
+    assert VOLLEDIG in reden.splitlines() and DEELS in reden.splitlines()
+    for voorwaarde in ("al het resterende werk", "vraag aan de eigenaar", "niets meer loopt", "gepusht"):
+        assert voorwaarde in reden
+    assert "eigenaar voert uit" not in reden              # de agent herstelt dit zelf
+    assert archiveer([opdracht_van(f"Werk verder.\n{VOLLEDIG}"), *zelf(), *voorganger()]) == "laat-door"
+
+
+def test_een_subagent_draagt_het_gesprek_niet_over():
+    assert creeer(f"Werk verder.\n{VOLLEDIG}", agent_id="a1") != ""
+    assert creeer(f"Keur PR 1.\n{DEELS}", agent_id="a1") == ""

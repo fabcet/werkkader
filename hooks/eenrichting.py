@@ -23,6 +23,7 @@ import json
 import posixpath
 import re
 import sys
+import time
 from pathlib import Path
 
 # De tools die een opdracht in de shell uitvoeren, telkens in het veld "command". Zet een nieuwe ook in de matcher van
@@ -181,6 +182,19 @@ VERIFIER_SCHRIJFT = re.compile(
 # Koppelingen (MCP): verwijderen mag nergens. Naar diensten buiten het project mag alleen lezen.
 # Een naam met een streepje telt niet als lezen: het leeswoord vooraan zegt dan niet alles. Bij twijfel weigeren.
 WEIGER_MCP_NAAM = re.compile(r"__(([\w-]*[_-])?delete(?!d)[\w-]*|archive_session)$")
+# De ene uitzondering (issue 75): een gesprek mag het gesprek archiveren waaruit het gestart is, als dat alles overdroeg.
+# Een gearchiveerd gesprek is terug te halen: zie "Het oude gesprek archiveren" in de skill in-stukken.
+SESSIES = "mcp__claude-code-remote__"
+VOLLEDIG = "VOLLEDIGE OVERDRACHT: archiveer het gesprek dat dit startte."
+DEELS = "GEEN VOLLEDIGE OVERDRACHT: laat het gesprek dat dit startte open."
+KIES_OVERDRACHT = f"""kies hoe je overdraagt: zet in de opdracht aan het nieuwe gesprek een van deze twee regels, letterlijk en alleen op een regel, en probeer opnieuw.
+{VOLLEDIG}
+{DEELS}
+De eerste mag alleen als het nieuwe gesprek al het resterende werk overneemt, als er geen vraag aan de eigenaar openstaat, er niets meer loopt (geen agent, geen opdracht op de achtergrond) en alles bewaard is (in de cloud: gepusht). Het nieuwe gesprek archiveert dan dit gesprek. In elk ander geval, bij twijfel en altijd vanuit een subagent: de tweede"""
+ARCHIVEER_ANDERS = ("archiveren mag alleen voor het gesprek waaruit dit gesprek gestart is, als dat alles overdroeg, en "
+                    "nooit door een subagent")
+# Het verslag loopt soms even achter op het gesprek.
+WACHT_OP_VERSLAG = (0, 0.3, 0.7)
 EXTERN = re.compile(r"^mcp__claude_ai_(Gmail|Google_Calendar|n8n|Canva)__")
 LEZEN = re.compile(r"__(get|list|search|read|fetch|find|query)\w*$")
 # Voor het slot telt een leeswoord achteraan ook, zoals actions_list van de server van GitHub.
@@ -396,8 +410,97 @@ def _zonder_merkteken(opdracht: str, sessie: str) -> bool:
     return True
 
 
+class Herstelbaar(str):
+    """Een weigering die de agent zelf oplost, zonder de eigenaar."""
+
+
+def _gelijk(een: object, ander: object) -> bool:
+    """Hetzelfde gesprek? Het id staat er als session_... en op een werkplek ook als cse_..."""
+    return (isinstance(een, str) and isinstance(ander, str) and bool(een)
+            and re.sub(r"^cse_", "session_", een) == re.sub(r"^cse_", "session_", ander))
+
+
+def _tekst(inhoud: object) -> str:
+    if isinstance(inhoud, str):
+        return inhoud
+    blokken = inhoud if isinstance(inhoud, list) else []
+    return "\n".join(b["text"] for b in blokken if isinstance(b, dict) and isinstance(b.get("text"), str))
+
+
+def _uit_verslag(pad: str) -> tuple[str, list[tuple[dict, dict]]]:
+    """De eerste opdracht van dit gesprek, en elk antwoord van get_session als (invoer, gesprek), in volgorde."""
+    eerste, vragen, antwoorden = None, {}, []
+    for regel in Path(pad).read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            item = json.loads(regel)
+        except ValueError:
+            continue
+        bericht = item.get("message") if isinstance(item, dict) else None
+        if not isinstance(bericht, dict) or item.get("isMeta"):
+            continue
+        inhoud = bericht.get("content")
+        blokken = [b for b in inhoud if isinstance(b, dict)] if isinstance(inhoud, list) else []
+        if item.get("type") == "user" and eerste is None:
+            eerste = _tekst(inhoud)
+        for blok in blokken:
+            if blok.get("type") == "tool_use" and blok.get("name") == SESSIES + "get_session":
+                vragen[blok.get("id")] = blok.get("input") or {}
+            elif blok.get("type") == "tool_result" and blok.get("tool_use_id") in vragen and not blok.get("is_error"):
+                tekst = _tekst(blok.get("content"))
+                begin = re.search(r'\{\s*"ccr"', tekst)
+                try:
+                    gesprek = json.JSONDecoder().raw_decode(tekst, begin.start())[0]["ccr"] if begin else None
+                except ValueError:
+                    continue
+                if isinstance(gesprek, dict):
+                    antwoorden.append((vragen[blok["tool_use_id"]], gesprek))
+    return eerste or "", antwoorden
+
+
+def _archiveren(doel: object, verslag: object) -> str:
+    """De reden om dit gesprek niet te archiveren, of leeg. Wat niet in het verslag staat, telt als nee."""
+    try:
+        opdracht, antwoorden = _uit_verslag(verslag if isinstance(verslag, str) else "")
+    except OSError:
+        return f"{ARCHIVEER_ANDERS}; het verslag van dit gesprek is niet te lezen"
+    zelf = [gesprek for invoer, gesprek in antwoorden if not invoer.get("session_id")]
+    if not zelf:
+        return Herstelbaar(f"{ARCHIVEER_ANDERS}; vraag eerst get_session zonder session_id, dan blijkt wie dit gesprek startte")
+    if not _gelijk(zelf[-1].get("parent_session_id"), doel) or _gelijk(zelf[-1].get("id"), doel):
+        return f"{ARCHIVEER_ANDERS}; dit gesprek is niet uit dat gesprek gestart"
+    regels = [regel.strip() for regel in opdracht.splitlines()]
+    if VOLLEDIG not in regels or DEELS in regels:
+        return f"{ARCHIVEER_ANDERS}; de eerste opdracht verklaart geen volledige overdracht"
+    stand = [gesprek for _, gesprek in antwoorden if _gelijk(gesprek.get("id"), doel)]
+    if not stand:
+        return Herstelbaar(f"{ARCHIVEER_ANDERS}; vraag eerst get_session van dat gesprek, dan blijkt of het stil ligt")
+    if stand[-1].get("session_status") != "SESSION_STATUS_IDLE" or "BLOCKED" in str(stand[-1].get("status_bucket")):
+        return Herstelbaar(f"{ARCHIVEER_ANDERS}; dat gesprek werkt nog of wacht op de eigenaar. Werkt het nog, vraag dan later "
+                           "opnieuw get_session. Wacht het op de eigenaar, laat het dan open")
+    return ""
+
+
+def beslis_gesprek(tool: str, invoer: object, verslag: object, subagent: bool) -> str:
+    """Een gesprek starten of archiveren."""
+    invoer = invoer if isinstance(invoer, dict) else {}
+    if tool == SESSIES + "create_session" and invoer.get("prompt"):
+        regels = [regel.strip() for regel in str(invoer["prompt"]).splitlines()]
+        if (VOLLEDIG in regels) == (DEELS in regels) or (subagent and VOLLEDIG in regels):
+            return Herstelbaar(KIES_OVERDRACHT)
+    if tool == SESSIES + "archive_session":
+        if subagent:
+            return ARCHIVEER_ANDERS
+        for wacht in WACHT_OP_VERSLAG:
+            time.sleep(wacht)
+            reden = _archiveren(invoer.get("session_id"), verslag)
+            if not reden:
+                break
+        return reden
+    return ""
+
+
 def beslis_koppeling(tool: str, invoer: object = None) -> str:
-    if WEIGER_MCP_NAAM.search(tool):
+    if WEIGER_MCP_NAAM.search(tool) and tool != SESSIES + "archive_session":  # die beslist beslis_gesprek
         return "niet terug te draaien: verwijderen of archiveren"
     # Anders dan bij production telt de tak maken ook: dan krijgt elk project die versie.
     if not LEEST.search(tool) and not MCP_MAAKT_PR.search(tool) and (
@@ -447,7 +550,10 @@ def beslis(data: dict) -> str:
             return "onleesbare opdracht"
         return beslis_bash(opdracht, data.get("cwd") or "", data.get("agent_type") or "")
     if tool.startswith("mcp__"):
-        return beslis_koppeling(tool, data.get("tool_input"))
+        # Een subagent heeft een agent_id. agent_type alleen kan ook een gesprek zijn dat als agent gestart is: bij twijfel nee.
+        subagent = bool(data.get("agent_id") or data.get("agent_type"))
+        return (beslis_koppeling(tool, data.get("tool_input"))
+                or beslis_gesprek(tool, data.get("tool_input"), data.get("transcript_path"), subagent))
     return ""
 
 
@@ -461,11 +567,12 @@ def main() -> int:
         return 2
     reden = beslis(data)
     if reden:
+        slot = ("" if isinstance(reden, Herstelbaar) else
+                " Bereid voor en toon het bewijs; de eigenaar voert uit. Omzeil dit nooit.")
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": f"eenrichting (werkkader): {reden}. Bereid voor en toon het bewijs; de eigenaar "
-                                        "voert uit. Omzeil dit nooit.",
+            "permissionDecisionReason": f"eenrichting (werkkader): {reden}.{slot}",
         }}))
     return 0
 
