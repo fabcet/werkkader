@@ -76,14 +76,40 @@ Wie de grens haalt:
 2. schrijft op wat af is en wat rest: een hoofdsessie in het logboek, een bouwer of keurder in zijn antwoord, waarna de hoofdsessie het in het logboek zet;
 3. stopt, en blijft ook daarna gestopt.
 
-Een verse agent in dezelfde rol doet de rest, vanaf het logboek en `git log`. Een verse keurder keurt het hele stuk opnieuw. Overdragen vraagt geen nieuwe goedkeuring, tenzij de opdracht zelf verandert. Een hoofdsessie start haar opvolger zelf, zoals in deel 1 stap 6.
+Een verse agent in dezelfde rol doet de rest, vanaf het logboek en `git log`. Een verse keurder keurt het hele stuk opnieuw. Overdragen vraagt geen nieuwe goedkeuring, tenzij de opdracht zelf verandert. Een hoofdsessie start haar opvolger zelf, zoals in deel 1 stap 6, met de regel uit "Het oude gesprek archiveren".
 
 **Praat je met de eigenaar?** Dan draag je niet over: het gesprek vat zichzelf samen en je werkt verder. De eigenaar kopieert niets.
 
 1. Houd tijdens het werk de geheugensteun bij: de beslissingen van de eigenaar in eigen woorden, wat af is, wat rest, en welke vraag op de eigenaar wacht. Een hook geeft het pad aan het begin van het gesprek, en herinnert je er met `BIJWERKEN` aan vanaf 110.000 tokens. Bij een groot ticket hoort het pad van het logboek erin.
 2. Bij `AFRONDEN` werk je ze bij voor al de rest, en werk je door.
 3. Na het samenvatten krijg je ze terug. Zeg in één regel dat het gesprek samengevat is, zonder vraag, en ga verder.
-4. Bij `TE-VOL` is het samenvatten mislukt. Start zelf een nieuw gesprek met `create_session`, met de geheugensteun in de opdracht, en geef de link. Blijft het op `PENDING`, dan zit de werkplek vol: zeg dat het begint zodra de eigenaar een gesprek afsluit dat klaar is. Werk er daarna niet meer aan.
+4. Bij `TE-VOL` is het samenvatten mislukt. Start zelf een nieuw gesprek met `create_session`, met de geheugensteun in de opdracht en de regel uit "Het oude gesprek archiveren", en geef de link. Blijft het op `PENDING`, dan zit de werkplek vol: zeg dat het begint zodra de eigenaar een gesprek afsluit dat klaar is. Werk er daarna niet meer aan.
+
+### Het oude gesprek archiveren
+
+Start je een nieuw gesprek met `create_session`, zet dan één van deze twee regels in de opdracht, letterlijk en alleen op een regel. De hook `eenrichting` weigert een opdracht zonder.
+
+```
+VOLLEDIGE OVERDRACHT: archiveer het gesprek dat dit startte.
+GEEN VOLLEDIGE OVERDRACHT: laat het gesprek dat dit startte open.
+```
+
+De eerste mag alleen als alle vier kloppen:
+
+- het nieuwe gesprek neemt al het resterende werk over;
+- er staat geen vraag aan de eigenaar open;
+- er loopt niets meer: geen agent en geen opdracht op de achtergrond;
+- alles is bewaard: in de cloud gepusht, want daar verdwijnt de machine.
+
+In elk ander geval, bij twijfel en altijd vanuit een subagent zet je de tweede. Rond na een volledige overdracht je beurt meteen af.
+
+**Ben jij het nieuwe gesprek**, en staat de eerste regel in je opdracht? Lees eerst het overgenomen werk. Daarna:
+
+1. Vraag `get_session` zonder `session_id`: `parent_session_id` is het oude gesprek.
+2. Vraag `get_session` van het oude gesprek. Werkt het nog, kijk dan later opnieuw. Wacht het op de eigenaar, of vond je bij het lezen een open vraag, lopend werk of iets wat niet bewaard is, laat het dan open en zeg dat in één regel.
+3. Archiveer het met `archive_session`, zonder bevestiging te vragen, en zeg het in één regel met een klikbare link: "Het vorige gesprek is gearchiveerd: <link naar dat gesprek>".
+
+Weigert de hook om een andere reden, dan blijft het open en sluit de eigenaar het. Elk ander gesprek archiveert de eigenaar zelf. Terughalen kan met `unarchive_session`.
 
 ## Na de laatste keuring
 

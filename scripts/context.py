@@ -97,6 +97,12 @@ MELDING = {
               "op wat rest en draag over. Begin niets meer." + HERKOMST,
 }
 # Een sessie kan een gesprek met de eigenaar zijn, of een bouwer, keurder of hoofdsessie. Dat weet alleen zijzelf.
+# De twee regels leest de hook eenrichting: ze staan ook in hooks/eenrichting.py, letterlijk zo.
+ARCHIVEREN = ("Zet ook één van deze twee regels in de opdracht, letterlijk en alleen op een regel: "
+              "'VOLLEDIGE OVERDRACHT: archiveer het gesprek dat dit startte.' of "
+              "'GEEN VOLLEDIGE OVERDRACHT: laat het gesprek dat dit startte open.' De eerste mag alleen als het nieuwe "
+              "gesprek al het resterende werk overneemt, als er geen vraag aan de eigenaar openstaat, er niets meer loopt en "
+              "alles bewaard is (in de cloud: gepusht). Bij twijfel de tweede. ")
 MELDING_SESSIE = {
     "BIJWERKEN": "je context staat op {nu} tokens. Praat je met de eigenaar: werk nu, voor al de rest, de geheugensteun bij "
                  "in {pad}: " + geheugensteun.DELEN + ". Werk daarna gewoon door en meld dit niet. Voor een bouwer, een "
@@ -109,7 +115,7 @@ MELDING_SESSIE = {
     "TE-VOL": "je context staat op {nu} tokens, boven de bovengrens van {maximum}: het gesprek is niet samengevat. Begin "
               "niets meer en bewaar je werk. Praat je met de eigenaar: werk de geheugensteun bij in {pad}, start zelf een "
               "nieuw gesprek met de tool create_session, met de inhoud van de geheugensteun en het pad van je worktree "
-              "in de opdracht, en geef de eigenaar de link in één regel. Kijk daarna met get_session: blijft het op "
+              "in de opdracht, en geef de eigenaar de link in één regel. " + ARCHIVEREN + "Kijk daarna met get_session: blijft het op "
               "PENDING staan, dan zit de werkplek vol. Zeg dan dat het nieuwe gesprek vanzelf begint zodra de eigenaar "
               "een gesprek afsluit dat klaar is. Lukt create_session niet, zeg dat dan, met de geheugensteun klaar om te "
               "kopiëren. Werk er na de overdracht niet meer aan. Ben je een bouwer, een keurder of de hoofdsessie van een "
