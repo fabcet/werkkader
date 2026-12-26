@@ -183,7 +183,7 @@ VERIFIER_SCHRIJFT = re.compile(
 # Een naam met een streepje telt niet als lezen: het leeswoord vooraan zegt dan niet alles. Bij twijfel weigeren.
 WEIGER_MCP_NAAM = re.compile(r"__(([\w-]*[_-])?delete(?!d)[\w-]*|archive_session)$")
 # De ene uitzondering (issue 75): een gesprek mag het gesprek archiveren waaruit het gestart is, als dat alles overdroeg.
-# Een gearchiveerd gesprek is terug te halen met unarchive_session.
+# Een gearchiveerd gesprek is terug te halen: zie "Het oude gesprek archiveren" in de skill in-stukken.
 SESSIES = "mcp__claude-code-remote__"
 VOLLEDIG = "VOLLEDIGE OVERDRACHT: archiveer het gesprek dat dit startte."
 DEELS = "GEEN VOLLEDIGE OVERDRACHT: laat het gesprek dat dit startte open."

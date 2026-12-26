@@ -109,7 +109,15 @@ In elk ander geval, bij twijfel en altijd als je zelf door een sessie gestart be
 2. Vraag `get_session` van het oude gesprek. Werkt het nog, kijk dan later opnieuw. Wacht het op de eigenaar, of vond je bij het lezen een open vraag, lopend werk of iets wat niet bewaard is, laat het dan open en zeg dat in één regel.
 3. Archiveer het met `archive_session`, zonder bevestiging te vragen, en zeg het in één regel met een klikbare link: "Het vorige gesprek is gearchiveerd: <link naar dat gesprek>".
 
-Weigert de hook om een andere reden, dan blijft het open en sluit de eigenaar het. Elk ander gesprek archiveert de eigenaar zelf. Terughalen kan met `unarchive_session`.
+Weigert de hook om een andere reden, dan blijft het open en sluit de eigenaar het. Elk ander gesprek archiveert de eigenaar zelf.
+
+**Vraagt de eigenaar een gearchiveerd gesprek terug?** `unarchive_session` zet het alleen terug in de lijst: het antwoordt nog niet. Start op de werkplek daarna dit, vanuit de oude map van het gesprek (`.claude/worktrees/bridge-cse_<id>`):
+
+```
+claude remote-control --session-id session_<id>
+```
+
+Die opdracht blijft lopen zolang het gesprek open is. Is de oude map opgeruimd, omdat er niets in stond wat niet in git zat, maak dan eerst een nieuwe werkmap: het gesprek werkt in de map waaruit je het start, en mag niet in die van een ander gesprek schrijven. Doe het binnen vier uur nadat de server stopte die het gesprek droeg; later is het niet beproefd. Lukt het niet, lees dan het verslag en de geheugensteun: die blijven staan.
 
 ## Na de laatste keuring
 
