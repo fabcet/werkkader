@@ -24,7 +24,7 @@ Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijke
 6. **Alleen als het online staat of komt: zet de echte site apart.**
    - Zoek uit of een push naar `main` de echte site wijzigt. Weet je het niet zeker, ga dan uit van ja en push niets naar `main`.
    - Bestaat `production` niet, maak ze dan op GitHub als kopie van wat nu online staat: `gh api repos/<eigenaar>/<repo>/git/refs -f ref=refs/heads/production -f sha=<commit>`. Vergelijk eerst de openbare pagina's met die commit.
-   - Vraag de eigenaar deel 5 van de handleiding te doen. Klaar als de eigenaar zegt dat het gebeurd is, en de openbare site nog gelijk is aan `production`.
+   - Vraag de eigenaar deel 5 van `docs/aansluiten.md` in het werkkader te doen. Klaar als de eigenaar zegt dat het gebeurd is, en de openbare site nog gelijk is aan `production`.
    - Is er een andere tak voor staging, laat ze staan en zeg dat `main` die rol overneemt. Wissen doet de eigenaar.
 
 7. **Zet de regels erin**, op een eigen tak.
@@ -39,7 +39,7 @@ Vraagt de eigenaar alleen of het repo aangesloten is, ga dan meteen naar Nakijke
 
 10. **Maak de PR** naar `main` en laat ze keuren door een aparte agent met verse context, met de skill `verifieren`. "Klaar als" in de PR is de lijst onder Nakijken, zonder het punt over de merge. Geef de eigenaar de link, het ruwe bewijs en wat niet geverifieerd is. De eigenaar merget.
 
-11. **Wijs de volgende stap aan**: deel 6 van de handleiding, in een nieuwe sessie.
+11. **Wijs de volgende stap aan**: deel 6 van `docs/aansluiten.md` in het werkkader, in een nieuwe sessie.
 
 ## Nakijken
 

@@ -47,7 +47,7 @@ De plugin `werkkader` heeft bewust geen `version` in `plugin.json`: dan is elke 
 
 De eigenaar volgt [`docs/aansluiten.md`](docs/aansluiten.md), de agent de skill `aansluiten`. Getest met twee repo's die niet online staan, nog niet met een website.
 
-`scripts/cloud-start.sh` zet een werkplek in de cloud klaar: de git-hooks, `uv`, gitleaks en de plugins. Het setup-script uit de handleiding haalt eerst de clone op en start het. De catalogus is die clone zelf, zodat er maar één login nodig is. De laatste regel van `/tmp/werkkader-setup.log` zegt of alles er staat, of wat er mist.
+`scripts/cloud-start.sh` zet een werkplek in de cloud klaar: de git-hooks, `uv`, gitleaks en de plugins. Het setup-script uit `docs/aansluiten.md` haalt eerst de clone op en start het. De catalogus is die clone zelf, zodat er maar één login nodig is. De laatste regel van `/tmp/werkkader-setup.log` zegt of alles er staat, of wat er mist.
 
 ## Blokken in een repo
 
