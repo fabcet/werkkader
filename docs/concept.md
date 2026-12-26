@@ -33,7 +33,7 @@ Hoe elk stuk werkt, staat in de [`README.md`](../README.md).
 - **Basis en eigen laag** (61). De basis zijn de skills van Matt Pocock, overgenomen zoals ze zijn. De eigen laag vult aan of overschrijft bewust, telkens met een reden.
 - **Van altijd geladen naar zelden geladen** (64). `afspraken/` staat in elk repo en is dus kort. Een skill laadt als de taak erom vraagt, een best practice als het onderwerp speelt: de skill `best-practices` wijst het bestand aan.
 - **Letterlijk in elk repo** (24, 114). De gedeelde regels staan als blok in `AGENTS.md`, zodat ze ook gelden als een werkplek het setup-script mist.
-- **Bewaking** (34, 35). Een verouderd blok geeft een waarschuwing. Een verboden naam of een geheim houdt de commit tegen.
+- **Bewaking** (34, 35, 151). Wat afgesproken is, wordt technisch afgedwongen. Een verouderd blok geeft een waarschuwing. Een verboden naam of een geheim houdt de commit tegen.
 
 ## Wie schrijft waar
 
