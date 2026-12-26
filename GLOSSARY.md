@@ -66,7 +66,7 @@ _Avoid_: contextgrens (de rem bewaakt ze), slot (dat weigert een opdracht; de re
 **Projectenkaart**: Een eigen repo van de eigenaar met wat voor alle projecten al beslist is, wat nog onbekend is en welk project het uitzoekt. Staat naast het werkkader: dat zegt hoe er gewerkt wordt, de projectenkaart wat er al vastligt. Geen project en geen werf, want er wordt niets gebouwd. Niet elke eigenaar heeft er een (besluit 147).
 _Avoid_: de kaart (dat is die van de skill `wayfinder`), werfdossier (dat geldt op één werf)
 
-**Handleiding**: Het bestand `HANDLEIDING.md` van één project, voor de eigenaar als gebruiker, in gewone woorden en met vijf vaste koppen. Zegt hoe je het project gebruikt, niet hoe het gebouwd is. Het project zelf houdt ze bij (besluit 150, `docs/rollen.md`).
+**Handleiding**: Het bestand `HANDLEIDING.md` van één project, voor de eigenaar als gebruiker, in gewone woorden en met vijf vaste koppen. Zegt hoe je het project gebruikt, niet hoe het gebouwd is. Het project zelf houdt ze bij (besluit 151, `docs/rollen.md`).
 _Avoid_: README (de technische uitleg), `docs/aansluiten.md` (de uitleg om een project aan te sluiten op het werkkader; besluit 139 noemt die nog "de handleiding")
 
 ## De metafoor van de metser

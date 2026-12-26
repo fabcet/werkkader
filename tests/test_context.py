@@ -443,6 +443,16 @@ def test_een_gesprek_dat_niet_samengevat_raakt_start_zelf_een_opvolger(hook, tmp
         assert woord in tekst_
 
 
+def test_te_vol_toont_wanneer_het_nieuwe_gesprek_dit_gesprek_mag_archiveren(hook):
+    tekst_ = hook(s1=[beurt("a", 181_000)])
+
+    # Letterlijk wat de hook eenrichting vraagt: tests/test_eenrichting.py houdt dezelfde regels vast.
+    for woord in ("VOLLEDIGE OVERDRACHT: archiveer het gesprek dat dit startte.",
+                  "GEEN VOLLEDIGE OVERDRACHT: laat het gesprek dat dit startte open.",
+                  "al het resterende werk", "vraag aan de eigenaar", "niets meer loopt", "gepusht"):
+        assert woord in tekst_
+
+
 @pytest.mark.parametrize("tokens", [151_000, 181_000])
 def test_een_agent_draagt_over_en_start_geen_gesprek(hook, tokens):
     tekst_ = hook(agent="a1", s1=[beurt("a", 20_000)], a1=[beurt("b", tokens)])
